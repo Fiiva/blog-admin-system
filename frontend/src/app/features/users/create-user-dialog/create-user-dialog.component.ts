@@ -1,0 +1,251 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { finalize } from 'rxjs';
+import { ErrorResponse } from '../../../core/models/api.model';
+import { UserRole } from '../../../core/models/auth.model';
+import { NotificationService } from '../../../core/services/notification.service';
+import { UserService } from '../../../core/services/user.service';
+import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
+
+@Component({
+  selector: 'app-create-user-dialog',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    SvgIconComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      .dialog-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      .title-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #eff6ff;
+        color: #2563eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .dialog-subtitle {
+        margin: 6px 0 18px;
+        font-size: 0.85rem;
+        color: #64748b;
+      }
+
+      .alert-error {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: 0.85rem;
+        margin-bottom: 14px;
+      }
+
+      .user-form {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 320px;
+      }
+
+      .full-width {
+        width: 100%;
+      }
+
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 12px;
+      }
+
+      .submit-btn {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+      }
+
+      .btn-inner {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+    `,
+  ],
+  template: `
+    <div mat-dialog-content>
+      <h2 class="dialog-title">
+        <span class="title-icon">
+          <app-svg-icon name="users" [size]="18" />
+        </span>
+        <span>新增後台帳號</span>
+      </h2>
+      <p class="dialog-subtitle">建立新的管理員（ADMIN）或編輯者（EDITOR）帳號</p>
+
+      @if (errorMessage(); as error) {
+        <div class="alert-error" role="alert">
+          <app-svg-icon name="alert" [size]="16" />
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="user-form" id="create-user-form" novalidate>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>使用者姓名</mat-label>
+          <input matInput type="text" formControlName="name" placeholder="例如：王小明" />
+          @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+            <mat-error>請輸入使用者姓名</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" placeholder="user@blog.com" />
+          @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+            <mat-error>請輸入 Email</mat-error>
+          }
+          @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+            <mat-error>請輸入正確的 Email 格式</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>登入密碼</mat-label>
+          <input
+            matInput
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            placeholder="至少 6 個字元"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="切換密碼顯示"
+            (click)="togglePassword()"
+          >
+            <app-svg-icon [name]="hidePassword() ? 'eye' : 'eye-off'" [size]="16" />
+          </button>
+          @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+            <mat-error>請輸入密碼</mat-error>
+          }
+          @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
+            <mat-error>密碼長度至少需 6 個字元</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>帳號角色</mat-label>
+          <mat-select formControlName="role">
+            <mat-option value="EDITOR">編輯者 (EDITOR) — 僅可維護自己建立的文章</mat-option>
+            <mat-option value="ADMIN">管理員 (ADMIN) — 可管理全部文章與系統帳號</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </form>
+    </div>
+
+    <div mat-dialog-actions class="dialog-actions">
+      <button mat-stroked-button type="button" [disabled]="submitting()" (click)="cancel()">
+        取消
+      </button>
+      <button
+        mat-flat-button
+        type="submit"
+        form="create-user-form"
+        class="submit-btn"
+        [disabled]="submitting()"
+      >
+        @if (submitting()) {
+          <span class="btn-inner">
+            <mat-spinner diameter="16" />
+            <span>建立中...</span>
+          </span>
+        } @else {
+          <span>確認建立</span>
+        }
+      </button>
+    </div>
+  `,
+})
+export class CreateUserDialogComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  private readonly notification = inject(NotificationService);
+  private readonly dialogRef = inject(MatDialogRef<CreateUserDialogComponent>);
+
+  readonly hidePassword = signal(true);
+  readonly submitting = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+
+  readonly form = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
+    role: this.fb.nonNullable.control<UserRole>('EDITOR', [Validators.required]),
+  });
+
+  togglePassword(): void {
+    this.hidePassword.update((v) => !v);
+  }
+
+  cancel(): void {
+    this.dialogRef.close(null);
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+
+    this.userService
+      .createUser(this.form.getRawValue())
+      .pipe(finalize(() => this.submitting.set(false)))
+      .subscribe({
+        next: (created) => {
+          const roleText = created.role === 'ADMIN' ? '管理員' : '編輯者';
+          this.notification.success(`已建立${roleText}帳號：${created.email}`);
+          this.dialogRef.close(created);
+        },
+        error: (err: unknown) => {
+          if (err instanceof HttpErrorResponse) {
+            const apiError = err.error as Partial<ErrorResponse> | null;
+            this.errorMessage.set(apiError?.message || '建立帳號失敗，請確認欄位內容');
+          } else {
+            this.errorMessage.set('建立帳號時發生未預期錯誤');
+          }
+        },
+      });
+  }
+}

@@ -1,0 +1,224 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { Router, RouterLink } from '@angular/router';
+import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
+import { ErrorResponse } from '../../../core/models/api.model';
+import { Article, ArticleStatus } from '../../../core/models/article.model';
+import { ArticleService } from '../../../core/services/article.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
+
+@Component({
+  selector: 'app-article-list',
+  standalone: true,
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatTableModule,
+    MatPaginatorModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+    SvgIconComponent,
+  ],
+  templateUrl: './article-list.component.html',
+  styleUrl: './article-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ArticleListComponent implements OnInit {
+  private readonly articleService = inject(ArticleService);
+  private readonly authService = inject(AuthService);
+  private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly displayedColumns: readonly string[] = [
+    'title',
+    'status',
+    'author',
+    'createdAt',
+    'actions',
+  ];
+
+  readonly searchControl = new FormControl('', { nonNullable: true });
+  readonly statusFilter = signal<ArticleStatus | ''>('');
+
+  readonly articles = signal<Article[]>([]);
+  readonly totalElements = signal(0);
+  readonly pageIndex = signal(0);
+  readonly pageSize = signal(10);
+
+  readonly loading = signal(false);
+  readonly initialized = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly deletingId = signal<number | null>(null);
+
+  readonly currentUser = this.authService.currentUser;
+  readonly isAdmin = this.authService.isAdmin;
+
+  readonly hasActiveFilters = computed(
+    () => this.searchKeyword().trim().length > 0 || this.statusFilter() !== ''
+  );
+
+  private readonly searchKeyword = signal('');
+
+  ngOnInit(): void {
+    this.searchControl.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.searchKeyword.set(value);
+        this.pageIndex.set(0);
+        this.loadArticles();
+      });
+
+    this.loadArticles();
+  }
+
+  loadArticles(): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    this.articleService
+      .getArticles({
+        title: this.searchKeyword(),
+        status: this.statusFilter(),
+        page: this.pageIndex(),
+        size: this.pageSize(),
+      })
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+          this.initialized.set(true);
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.articles.set(res.content);
+          this.totalElements.set(res.totalElements);
+          this.pageIndex.set(res.page);
+          this.pageSize.set(res.size);
+        },
+        error: (err: unknown) => {
+          if (err instanceof HttpErrorResponse) {
+            const apiError = err.error as Partial<ErrorResponse> | null;
+            this.errorMessage.set(
+              apiError?.message || '載入文章列表時發生錯誤，請點擊重試'
+            );
+          } else {
+            this.errorMessage.set('載入文章列表時發生未預期錯誤');
+          }
+        },
+      });
+  }
+
+  onStatusChange(value: ArticleStatus | ''): void {
+    this.statusFilter.set(value);
+    this.pageIndex.set(0);
+    this.loadArticles();
+  }
+
+  clearSearch(): void {
+    this.searchControl.setValue('');
+  }
+
+  resetAllFilters(): void {
+    this.searchControl.setValue('', { emitEvent: false });
+    this.searchKeyword.set('');
+    this.statusFilter.set('');
+    this.pageIndex.set(0);
+    this.loadArticles();
+  }
+
+  onPageChange(event: PageEvent): void {
+    this.pageIndex.set(event.pageIndex);
+    this.pageSize.set(event.pageSize);
+    this.loadArticles();
+  }
+
+  canModify(article: Article): boolean {
+    return this.authService.canModifyArticle(article.authorId);
+  }
+
+  isOwnArticle(article: Article): boolean {
+    return this.currentUser()?.id === article.authorId;
+  }
+
+  editArticle(article: Article): void {
+    void this.router.navigate(['/articles', article.id, 'edit']);
+  }
+
+  confirmDelete(article: Article): void {
+    const dialogData: ConfirmDialogData = {
+      title: '確認刪除文章',
+      message: `您確定要永久刪除「${article.title}」嗎？此操作無法復原。`,
+      confirmLabel: '確認刪除',
+      cancelLabel: '取消',
+      danger: true,
+    };
+
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      maxWidth: '92vw',
+      data: dialogData,
+    });
+
+    ref.afterClosed().subscribe((confirmed: boolean | undefined) => {
+      if (confirmed) {
+        this.deleteArticle(article);
+      }
+    });
+  }
+
+  private deleteArticle(article: Article): void {
+    this.deletingId.set(article.id);
+
+    this.articleService
+      .deleteArticle(article.id)
+      .pipe(finalize(() => this.deletingId.set(null)))
+      .subscribe({
+        next: () => {
+          this.notification.success(`已刪除文章「${article.title}」`);
+          if (this.articles().length === 1 && this.pageIndex() > 0) {
+            this.pageIndex.update((p) => p - 1);
+          }
+          this.loadArticles();
+        },
+        error: (err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status !== 401 && err.status !== 403) {
+            const apiError = err.error as Partial<ErrorResponse> | null;
+            this.notification.error(apiError?.message || '刪除文章失敗，請稍後再試');
+          }
+        },
+      });
+  }
+}

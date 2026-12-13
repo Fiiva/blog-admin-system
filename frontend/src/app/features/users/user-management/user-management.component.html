@@ -1,0 +1,126 @@
+<section class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>帳號管理</h1>
+      <p class="page-subtitle">僅限管理員存取，可檢視系統所有帳號並建立新的管理員或編輯者</p>
+    </div>
+
+    <button mat-flat-button type="button" class="primary-action" (click)="openCreateDialog()">
+      <span class="btn-content">
+        <app-svg-icon name="plus" [size]="17" />
+        <span>新增帳號</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon all">
+        <app-svg-icon name="users" [size]="20" />
+      </div>
+      <div>
+        <div class="stat-label">總帳號數</div>
+        <div class="stat-value">{{ users().length }}</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon admin">
+        <app-svg-icon name="shield" [size]="20" />
+      </div>
+      <div>
+        <div class="stat-label">管理員 (ADMIN)</div>
+        <div class="stat-value">{{ adminCount() }}</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon editor">
+        <app-svg-icon name="pen" [size]="20" />
+      </div>
+      <div>
+        <div class="stat-label">編輯者 (EDITOR)</div>
+        <div class="stat-value">{{ editorCount() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    @if (loading() && initialized()) {
+      <mat-progress-bar mode="indeterminate" class="top-progress" />
+    }
+
+    @if (!initialized() && loading()) {
+      <div class="state-box">
+        <mat-spinner diameter="38" />
+        <p class="state-title">載入帳號資料中...</p>
+      </div>
+    } @else if (errorMessage(); as error) {
+      <div class="state-box" role="alert">
+        <div class="state-icon error">
+          <app-svg-icon name="alert" [size]="28" />
+        </div>
+        <p class="state-title">無法載入帳號列表</p>
+        <p class="state-desc">{{ error }}</p>
+        <button mat-flat-button type="button" class="retry-btn" (click)="loadUsers()">
+          <span class="btn-content">
+            <app-svg-icon name="refresh" [size]="16" />
+            <span>重新載入</span>
+          </span>
+        </button>
+      </div>
+    } @else if (users().length === 0) {
+      <div class="state-box">
+        <div class="state-icon">
+          <app-svg-icon name="users" [size]="28" />
+        </div>
+        <p class="state-title">目前尚無任何帳號資料</p>
+        <button mat-flat-button type="button" class="primary-action" (click)="openCreateDialog()">
+          新增第一個帳號
+        </button>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table mat-table [dataSource]="users()" class="users-table">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>姓名</th>
+            <td mat-cell *matCellDef="let row">
+              <div class="name-cell">
+                <span class="avatar-dot">{{ row.name.slice(0, 1) }}</span>
+                <span class="user-name">{{ row.name }}</span>
+                @if (isSelf(row)) {
+                  <span class="self-tag">目前登入</span>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef>Email</th>
+            <td mat-cell *matCellDef="let row" class="mono-cell">{{ row.email }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="role">
+            <th mat-header-cell *matHeaderCellDef>角色權限</th>
+            <td mat-cell *matCellDef="let row">
+              <span class="role-badge" [class.admin]="row.role === 'ADMIN'">
+                <app-svg-icon [name]="row.role === 'ADMIN' ? 'shield' : 'pen'" [size]="14" />
+                <span>{{ row.role === 'ADMIN' ? '管理員 (ADMIN)' : '編輯者 (EDITOR)' }}</span>
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef>建立時間</th>
+            <td mat-cell *matCellDef="let row" class="date-cell">
+              {{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,175 @@
+<section class="form-page">
+  <div class="page-header">
+    <div>
+      <a routerLink="/articles" class="back-link">
+        <app-svg-icon name="arrow-left" [size]="16" />
+        <span>返回文章列表</span>
+      </a>
+      <h1>{{ isEditMode() ? '編輯文章' : '新增文章' }}</h1>
+      <p class="page-subtitle">
+        {{ isEditMode() ? '修改既有文章內容、標籤與發佈狀態' : '填寫以下欄位建立新的部落格文章' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="form-card">
+    @if (loading()) {
+      <div class="state-box">
+        <mat-spinner diameter="38" />
+        <p class="state-title">載入文章資料中...</p>
+        <p class="state-desc">正在預填既有文章欄位</p>
+      </div>
+    } @else if (loadError(); as error) {
+      <div class="state-box" role="alert">
+        <div class="state-icon error">
+          <app-svg-icon name="alert" [size]="28" />
+        </div>
+        <p class="state-title">載入文章失敗</p>
+        <p class="state-desc">{{ error }}</p>
+        <div class="state-actions">
+          <button mat-flat-button type="button" class="retry-btn" (click)="loadArticle(articleId()!)">
+            <span class="btn-content">
+              <app-svg-icon name="refresh" [size]="16" />
+              <span>重新載入</span>
+            </span>
+          </button>
+          <a mat-stroked-button routerLink="/articles">返回列表</a>
+        </div>
+      </div>
+    } @else {
+      @if (submitError(); as error) {
+        <div class="alert-error" role="alert">
+          <app-svg-icon name="alert" [size]="18" />
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="article-form" novalidate>
+        <div class="form-section">
+          <label class="section-label" for="article-title">
+            文章標題 <span class="required">*</span>
+          </label>
+          <mat-form-field appearance="outline" class="full-width">
+            <input
+              id="article-title"
+              matInput
+              type="text"
+              formControlName="title"
+              placeholder="請輸入具代表性的文章標題"
+              maxlength="200"
+            />
+            <mat-hint align="end">{{ form.controls.title.value.length }} / 200</mat-hint>
+            @if (form.controls.title.hasError('required') && form.controls.title.touched) {
+              <mat-error>請輸入文章標題</mat-error>
+            }
+            @if (form.controls.title.hasError('maxlength') && form.controls.title.touched) {
+              <mat-error>文章標題不可超過 200 字元</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="form-section">
+          <label class="section-label" for="article-content">
+            文章內容 <span class="required">*</span>
+          </label>
+          <mat-form-field appearance="outline" class="full-width">
+            <textarea
+              id="article-content"
+              matInput
+              formControlName="content"
+              rows="9"
+              placeholder="請輸入文章正文內容..."
+            ></textarea>
+            @if (form.controls.content.hasError('required') && form.controls.content.touched) {
+              <mat-error>請輸入文章內容</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="form-section">
+          <div class="section-header">
+            <label class="section-label">標籤（複選）</label>
+            <span class="section-hint">已選取 {{ selectedTags().length }} 個標籤</span>
+          </div>
+
+          <div class="preset-tags-grid">
+            @for (tag of presetTags; track tag) {
+              <mat-checkbox
+                [checked]="isPresetSelected(tag)"
+                (change)="togglePresetTag(tag, $event.checked)"
+              >
+                {{ tag }}
+              </mat-checkbox>
+            }
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width custom-tags-field">
+            <mat-label>自訂標籤（輸入後按 Enter 或逗號新增）</mat-label>
+            <mat-chip-grid #chipGrid aria-label="自訂標籤">
+              @for (tag of customTags(); track tag) {
+                <mat-chip-row (removed)="removeTag(tag)">
+                  {{ tag }}
+                  <button matChipRemove [attr.aria-label]="'移除標籤 ' + tag" type="button">
+                    <app-svg-icon name="close" [size]="14" />
+                  </button>
+                </mat-chip-row>
+              }
+              <input
+                placeholder="例如：GraphQL、Kubernetes..."
+                [matChipInputFor]="chipGrid"
+                [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                [matChipInputAddOnBlur]="true"
+                (matChipInputTokenEnd)="addCustomTag($event)"
+              />
+            </mat-chip-grid>
+          </mat-form-field>
+        </div>
+
+        <div class="form-section">
+          <label class="section-label">
+            發佈狀態 <span class="required">*</span>
+          </label>
+          <mat-radio-group formControlName="status" class="status-radio-group">
+            <label class="radio-card" [class.selected]="form.controls.status.value === 'draft'">
+              <mat-radio-button value="draft">
+                <span class="radio-title">草稿 (draft)</span>
+                <span class="radio-desc">僅保存在後台，待編修完成後再行發佈</span>
+              </mat-radio-button>
+            </label>
+
+            <label class="radio-card" [class.selected]="form.controls.status.value === 'published'">
+              <mat-radio-button value="published">
+                <span class="radio-title">已發佈 (published)</span>
+                <span class="radio-desc">標記為正式發佈狀態</span>
+              </mat-radio-button>
+            </label>
+          </mat-radio-group>
+        </div>
+
+        <div class="form-actions">
+          <a mat-stroked-button routerLink="/articles" [class.disabled-link]="submitting()">
+            取消
+          </a>
+          <button
+            mat-flat-button
+            type="submit"
+            class="submit-btn"
+            [disabled]="submitting()"
+          >
+            @if (submitting()) {
+              <span class="btn-content">
+                <mat-spinner diameter="18" />
+                <span>儲存中...</span>
+              </span>
+            } @else {
+              <span class="btn-content">
+                <app-svg-icon name="check" [size]="17" />
+                <span>{{ isEditMode() ? '儲存變更' : '建立文章' }}</span>
+              </span>
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>
