@@ -192,20 +192,23 @@
                   </span>
                 </span>
 
-                @if (row.status === 'takedown' && row.takedownAt) {
-                  <span class="meta-sep">·</span>
-                  <span class="takedown-meta">
-                    下架於 {{ row.takedownAt | date: 'yyyy/MM/dd HH:mm' }}
-                  </span>
-                }
+                <span class="meta-sep">·</span>
+                <span class="author-meta">{{ row.authorName }}</span>
 
                 <span class="meta-sep">·</span>
-                <span>建立於 {{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+                <span class="date-meta">建立於 {{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
 
                 @if (row.edited && row.lastEditedAt) {
                   <span class="meta-sep">·</span>
                   <span class="edited-meta">
                     編輯於 {{ row.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}
+                  </span>
+                }
+
+                @if (row.status === 'takedown' && row.takedownAt) {
+                  <span class="meta-sep">·</span>
+                  <span class="takedown-meta">
+                    下架於 {{ row.takedownAt | date: 'yyyy/MM/dd HH:mm' }}
                   </span>
                 }
               </div>
