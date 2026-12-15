@@ -1,156 +1,135 @@
-<section class="page-container">
-  <div class="page-header">
-    <div>
+<section class="editorial-page">
+  <header class="page-header">
+    <div class="header-copy">
       <h1>文章管理</h1>
       <p class="page-subtitle">
         @if (isAdmin()) {
-          管理員模式：可檢視所有已發佈與已下架文章並執行下架（不可異動文章內容或刪除文章）
+          檢視全站已發佈與已下架文章，必要時可執行下架審核
         } @else {
-          一般使用者模式：可新增、編輯與刪除自己的文章，並檢視他人已發佈文章
+          管理您的個人文章，並瀏覽其他作者已發佈的作品
         }
       </p>
     </div>
 
     @if (isUser()) {
-      <a mat-flat-button routerLink="/articles/new" class="primary-action">
-        <span class="btn-content">
-          <app-svg-icon name="plus" [size]="17" />
-          <span>新增文章</span>
-        </span>
+      <a routerLink="/articles/new" class="primary-cta">
+        <app-svg-icon name="plus" [size]="16" />
+        <span>撰寫文章</span>
       </a>
     }
-  </div>
+  </header>
 
-  <div class="toolbar-card">
-    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-      <mat-label>依標題搜尋文章</mat-label>
-      <span matTextPrefix class="prefix-icon">
-        <app-svg-icon name="search" [size]="16" />
-      </span>
+  <div class="filter-bar">
+    <div class="search-box">
+      <app-svg-icon name="search" [size]="16" class="search-icon" />
       <input
-        matInput
         type="text"
+        class="search-input"
         [formControl]="searchControl"
-        placeholder="輸入關鍵字即時搜尋..."
+        placeholder="搜尋文章標題..."
+        aria-label="依標題搜尋文章"
       />
       @if (searchControl.value) {
         <button
-          mat-icon-button
-          matSuffix
           type="button"
+          class="clear-input-btn"
           aria-label="清除搜尋文字"
           (click)="clearSearch()"
         >
-          <app-svg-icon name="close" [size]="16" />
+          <app-svg-icon name="close" [size]="14" />
         </button>
       }
-    </mat-form-field>
+    </div>
 
-    <mat-form-field appearance="outline" class="status-field" subscriptSizing="dynamic">
-      <mat-label>文章狀態</mat-label>
-      <mat-select [value]="statusFilter()" (selectionChange)="onStatusChange($event.value)">
-        <mat-option value="">全部狀態</mat-option>
-        <mat-option value="published">已發佈 (published)</mat-option>
-        @if (isUser()) {
-          <mat-option value="draft">草稿 (draft)</mat-option>
+    <div class="filter-right">
+      <div class="status-pills" role="tablist" aria-label="文章狀態篩選">
+        @for (opt of statusOptions(); track opt.value) {
+          <button
+            type="button"
+            role="tab"
+            class="status-tab"
+            [class.active]="statusFilter() === opt.value"
+            [attr.aria-selected]="statusFilter() === opt.value"
+            (click)="onStatusChange(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
         }
-        <mat-option value="takedown">已下架 (takedown)</mat-option>
-      </mat-select>
-    </mat-form-field>
+      </div>
 
-    <div class="toolbar-meta">
-      <span class="count-pill">共 {{ totalElements() }} 篇文章</span>
+      <span class="total-count">共 {{ totalElements() }} 篇</span>
     </div>
   </div>
 
-  <div class="table-card">
+  <div class="editorial-sheet">
     @if (loading() && initialized()) {
-      <mat-progress-bar mode="indeterminate" class="top-progress" />
+      <mat-progress-bar mode="indeterminate" class="sheet-progress" />
     }
 
     @if (!initialized() && loading()) {
       <div class="state-box">
-        <mat-spinner diameter="38" />
-        <p class="state-title">載入文章資料中...</p>
-        <p class="state-desc">正在從後端同步最新文章列表</p>
+        <mat-spinner diameter="32" />
+        <p class="state-title">載入文章中...</p>
+        <p class="state-desc">正在同步最新文章列表</p>
       </div>
     } @else if (errorMessage(); as error) {
-      <div class="state-box error-state" role="alert">
+      <div class="state-box" role="alert">
         <div class="state-icon error">
-          <app-svg-icon name="alert" [size]="28" />
+          <app-svg-icon name="alert" [size]="24" />
         </div>
         <p class="state-title">無法載入文章列表</p>
         <p class="state-desc">{{ error }}</p>
-        <button mat-flat-button type="button" class="retry-btn" (click)="loadArticles()">
-          <span class="btn-content">
-            <app-svg-icon name="refresh" [size]="16" />
-            <span>重新載入</span>
-          </span>
+        <button type="button" class="retry-btn" (click)="loadArticles()">
+          <app-svg-icon name="refresh" [size]="15" />
+          <span>重新載入</span>
         </button>
       </div>
     } @else if (articles().length === 0) {
       <div class="state-box">
         <div class="state-icon">
-          <app-svg-icon [name]="hasActiveFilters() ? 'empty-search' : 'empty-doc'" [size]="30" />
+          <app-svg-icon [name]="hasActiveFilters() ? 'empty-search' : 'empty-doc'" [size]="26" />
         </div>
         @if (hasActiveFilters()) {
           <p class="state-title">找不到符合條件的文章</p>
-          <p class="state-desc">請嘗試更換搜尋關鍵字或調整狀態篩選</p>
-          <button mat-stroked-button type="button" (click)="resetAllFilters()">
+          <p class="state-desc">試著更換搜尋關鍵字或切換文章狀態篩選</p>
+          <button type="button" class="secondary-btn" (click)="resetAllFilters()">
             清除篩選條件
           </button>
         } @else {
-          <p class="state-title">目前尚無任何文章</p>
+          <p class="state-title">目前尚無文章</p>
           @if (isUser()) {
-            <p class="state-desc">點擊下方按鈕即可建立第一篇部落格文章</p>
-            <a mat-flat-button routerLink="/articles/new" class="primary-action">
-              <span class="btn-content">
-                <app-svg-icon name="plus" [size]="16" />
-                <span>新增第一篇文章</span>
-              </span>
+            <p class="state-desc">開始寫下您的第一篇文章吧</p>
+            <a routerLink="/articles/new" class="primary-cta">
+              <app-svg-icon name="plus" [size]="15" />
+              <span>撰寫第一篇文章</span>
             </a>
           } @else {
-            <p class="state-desc">目前沒有已發佈或已下架的文章可供審核</p>
+            <p class="state-desc">目前沒有已發佈或已下架的文章</p>
           }
         }
       </div>
     } @else {
-      <div class="table-scroll">
-        <table mat-table [dataSource]="articles()" class="articles-table">
-          <ng-container matColumnDef="title">
-            <th mat-header-cell *matHeaderCellDef>文章標題</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="title-cell">
-                <div class="title-line">
-                  <button type="button" class="title-link" (click)="viewArticle(row)">
-                    {{ row.title }}
-                  </button>
-                  @if (row.edited && row.lastEditedAt) {
-                    <span
-                      class="edited-badge"
-                      [attr.title]="'最後編輯時間：' + (row.lastEditedAt | date: 'yyyy/MM/dd HH:mm')"
-                    >
-                      已編輯
-                    </span>
-                  }
-                </div>
-                @if (row.tags.length > 0) {
-                  <div class="tag-row">
-                    @for (tag of row.tags; track tag) {
-                      <span class="tag-chip">{{ tag }}</span>
-                    }
-                  </div>
+      <div class="editorial-list" role="list">
+        @for (row of articles(); track row.id) {
+          <article class="article-row" role="listitem">
+            <div class="row-main">
+              <div class="row-title-line">
+                <button type="button" class="article-title-btn" (click)="viewArticle(row)">
+                  {{ row.title }}
+                </button>
+                @if (row.edited && row.lastEditedAt) {
+                  <span
+                    class="edited-tag"
+                    [attr.title]="'最後編輯時間：' + (row.lastEditedAt | date: 'yyyy/MM/dd HH:mm')"
+                  >
+                    已編輯
+                  </span>
                 }
               </div>
-            </td>
-          </ng-container>
 
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>狀態</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="status-cell">
+              <div class="row-meta">
                 <span
-                  class="status-pill"
+                  class="status-indicator"
                   [class.published]="row.status === 'published'"
                   [class.takedown]="row.status === 'takedown'"
                 >
@@ -169,119 +148,101 @@
                     }
                   </span>
                 </span>
+
                 @if (row.status === 'takedown' && row.takedownAt) {
-                  <span class="takedown-time">
-                    下架：{{ row.takedownAt | date: 'yyyy/MM/dd HH:mm' }}
+                  <span class="meta-sep">·</span>
+                  <span class="takedown-meta">
+                    下架於 {{ row.takedownAt | date: 'yyyy/MM/dd HH:mm' }}
                   </span>
                 }
-              </div>
-            </td>
-          </ng-container>
 
-          <ng-container matColumnDef="author">
-            <th mat-header-cell *matHeaderCellDef>作者</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="author-cell">
-                <span class="author-name">{{ row.authorName }}</span>
-                @if (isOwnArticle(row)) {
-                  <span class="own-badge">我的文章</span>
-                }
-              </div>
-            </td>
-          </ng-container>
+                <span class="meta-sep">·</span>
+                <span class="author-meta">
+                  {{ row.authorName }}
+                  @if (isOwnArticle(row)) {
+                    <span class="own-marker">我的</span>
+                  }
+                </span>
 
-          <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>建立／編輯時間</th>
-            <td mat-cell *matCellDef="let row" class="date-cell">
-              <div class="time-stack">
-                <span>{{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+                <span class="meta-sep">·</span>
+                <span class="date-meta">{{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+
                 @if (row.edited && row.lastEditedAt) {
-                  <span class="edited-subtime">
-                    編輯：{{ row.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}
+                  <span class="meta-sep">·</span>
+                  <span class="edited-meta">
+                    編輯於 {{ row.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}
                   </span>
                 }
               </div>
-            </td>
-          </ng-container>
 
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="actions-header">操作</th>
-            <td mat-cell *matCellDef="let row" class="actions-cell">
-              <div class="action-buttons">
+              @if (row.tags.length > 0) {
+                <div class="row-tags">
+                  @for (tag of row.tags; track tag) {
+                    <span class="tag-pill">{{ tag }}</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="row-actions">
+              <button
+                type="button"
+                class="ghost-action"
+                [disabled]="busyArticleId() === row.id"
+                (click)="viewArticle(row)"
+              >
+                <app-svg-icon name="eye" [size]="15" />
+                <span>檢視</span>
+              </button>
+
+              @if (canTakedown(row)) {
                 <button
-                  mat-stroked-button
                   type="button"
-                  class="view-btn"
+                  class="ghost-action danger"
                   [disabled]="busyArticleId() === row.id"
-                  (click)="viewArticle(row)"
+                  (click)="confirmTakedown(row)"
                 >
-                  <span class="btn-content">
-                    <app-svg-icon name="eye" [size]="15" />
-                    <span>檢視</span>
-                  </span>
+                  @if (busyArticleId() === row.id) {
+                    <mat-spinner diameter="14" />
+                    <span>下架中</span>
+                  } @else {
+                    <app-svg-icon name="ban" [size]="15" />
+                    <span>下架</span>
+                  }
                 </button>
+              }
 
-                @if (canTakedown(row)) {
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="takedown-btn"
-                    [disabled]="busyArticleId() === row.id"
-                    (click)="confirmTakedown(row)"
-                  >
-                    <span class="btn-content">
-                      @if (busyArticleId() === row.id) {
-                        <mat-spinner diameter="14" />
-                        <span>下架中</span>
-                      } @else {
-                        <app-svg-icon name="ban" [size]="15" />
-                        <span>下架</span>
-                      }
-                    </span>
-                  </button>
-                }
+              @if (canEdit(row)) {
+                <button
+                  type="button"
+                  class="ghost-action"
+                  [disabled]="busyArticleId() === row.id"
+                  (click)="editArticle(row)"
+                >
+                  <app-svg-icon name="edit" [size]="15" />
+                  <span>編輯</span>
+                </button>
+              }
 
-                @if (canEdit(row)) {
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="edit-btn"
-                    [disabled]="busyArticleId() === row.id"
-                    (click)="editArticle(row)"
-                  >
-                    <span class="btn-content">
-                      <app-svg-icon name="edit" [size]="15" />
-                      <span>編輯</span>
-                    </span>
-                  </button>
-                }
-
-                @if (canDelete(row)) {
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="delete-btn"
-                    [disabled]="busyArticleId() === row.id"
-                    (click)="confirmDelete(row)"
-                  >
-                    <span class="btn-content">
-                      @if (busyArticleId() === row.id) {
-                        <mat-spinner diameter="14" />
-                        <span>刪除中</span>
-                      } @else {
-                        <app-svg-icon name="trash" [size]="15" />
-                        <span>刪除</span>
-                      }
-                    </span>
-                  </button>
-                }
-              </div>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
+              @if (canDelete(row)) {
+                <button
+                  type="button"
+                  class="ghost-action danger"
+                  [disabled]="busyArticleId() === row.id"
+                  (click)="confirmDelete(row)"
+                >
+                  @if (busyArticleId() === row.id) {
+                    <mat-spinner diameter="14" />
+                    <span>刪除中</span>
+                  } @else {
+                    <app-svg-icon name="trash" [size]="15" />
+                    <span>刪除</span>
+                  }
+                </button>
+              }
+            </div>
+          </article>
+        }
       </div>
 
       <mat-paginator

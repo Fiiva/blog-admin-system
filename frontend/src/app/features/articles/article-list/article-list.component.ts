@@ -11,15 +11,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
@@ -34,6 +29,11 @@ import {
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
 import { ArticleDetailDialogComponent } from '../article-detail-dialog/article-detail-dialog.component';
 
+interface StatusOption {
+  value: ArticleStatus | '';
+  label: string;
+}
+
 @Component({
   selector: 'app-article-list',
   standalone: true,
@@ -41,11 +41,6 @@ import { ArticleDetailDialogComponent } from '../article-detail-dialog/article-d
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatTableModule,
     MatPaginatorModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
@@ -63,14 +58,6 @@ export class ArticleListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly displayedColumns: readonly string[] = [
-    'title',
-    'status',
-    'author',
-    'createdAt',
-    'actions',
-  ];
-
   readonly searchControl = new FormControl('', { nonNullable: true });
   readonly statusFilter = signal<ArticleStatus | ''>('');
 
@@ -87,6 +74,21 @@ export class ArticleListComponent implements OnInit {
   readonly currentUser = this.authService.currentUser;
   readonly isAdmin = this.authService.isAdmin;
   readonly isUser = this.authService.isUser;
+
+  readonly statusOptions = computed<readonly StatusOption[]>(() =>
+    this.isUser()
+      ? [
+          { value: '', label: '全部' },
+          { value: 'published', label: '已發佈' },
+          { value: 'draft', label: '草稿' },
+          { value: 'takedown', label: '已下架' },
+        ]
+      : [
+          { value: '', label: '全部' },
+          { value: 'published', label: '已發佈' },
+          { value: 'takedown', label: '已下架' },
+        ]
+  );
 
   readonly hasActiveFilters = computed(
     () => this.searchKeyword().trim().length > 0 || this.statusFilter() !== ''
@@ -144,6 +146,9 @@ export class ArticleListComponent implements OnInit {
   }
 
   onStatusChange(value: ArticleStatus | ''): void {
+    if (this.statusFilter() === value) {
+      return;
+    }
     this.statusFilter.set(value);
     this.pageIndex.set(0);
     this.loadArticles();
@@ -185,7 +190,7 @@ export class ArticleListComponent implements OnInit {
 
   viewArticle(article: Article): void {
     this.dialog.open(ArticleDetailDialogComponent, {
-      width: '680px',
+      width: '720px',
       maxWidth: '94vw',
       data: article,
     });

@@ -1,125 +1,97 @@
-<section class="page-container">
-  <div class="page-header">
+<section class="editorial-page">
+  <header class="page-header">
     <div>
       <h1>帳號管理</h1>
-      <p class="page-subtitle">僅限管理員存取，可檢視系統所有帳號並建立新的管理員或一般使用者</p>
+      <p class="page-subtitle">檢視系統內所有管理員與一般使用者帳號，並可建立新帳號</p>
     </div>
 
-    <button mat-flat-button type="button" class="primary-action" (click)="openCreateDialog()">
-      <span class="btn-content">
-        <app-svg-icon name="plus" [size]="17" />
-        <span>新增帳號</span>
-      </span>
+    <button type="button" class="primary-cta" (click)="openCreateDialog()">
+      <app-svg-icon name="plus" [size]="16" />
+      <span>新增帳號</span>
     </button>
-  </div>
+  </header>
 
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-icon all">
-        <app-svg-icon name="users" [size]="20" />
-      </div>
-      <div>
-        <div class="stat-label">總帳號數</div>
-        <div class="stat-value">{{ users().length }}</div>
-      </div>
+  <div class="metrics-strip">
+    <div class="metric-item">
+      <span class="metric-label">總帳號數</span>
+      <span class="metric-value">{{ users().length }}</span>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-icon admin">
-        <app-svg-icon name="shield" [size]="20" />
-      </div>
-      <div>
-        <div class="stat-label">管理員 (ADMIN)</div>
-        <div class="stat-value">{{ adminCount() }}</div>
-      </div>
+    <div class="metric-divider" aria-hidden="true"></div>
+
+    <div class="metric-item">
+      <span class="metric-label">管理員 (ADMIN)</span>
+      <span class="metric-value">{{ adminCount() }}</span>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-icon editor">
-        <app-svg-icon name="user" [size]="20" />
-      </div>
-      <div>
-        <div class="stat-label">一般使用者 (USER)</div>
-        <div class="stat-value">{{ userCount() }}</div>
-      </div>
+    <div class="metric-divider" aria-hidden="true"></div>
+
+    <div class="metric-item">
+      <span class="metric-label">一般使用者 (USER)</span>
+      <span class="metric-value">{{ userCount() }}</span>
     </div>
   </div>
 
-  <div class="table-card">
+  <div class="editorial-sheet">
     @if (loading() && initialized()) {
-      <mat-progress-bar mode="indeterminate" class="top-progress" />
+      <mat-progress-bar mode="indeterminate" class="sheet-progress" />
     }
 
     @if (!initialized() && loading()) {
       <div class="state-box">
-        <mat-spinner diameter="38" />
+        <mat-spinner diameter="32" />
         <p class="state-title">載入帳號資料中...</p>
       </div>
     } @else if (errorMessage(); as error) {
       <div class="state-box" role="alert">
         <div class="state-icon error">
-          <app-svg-icon name="alert" [size]="28" />
+          <app-svg-icon name="alert" [size]="24" />
         </div>
         <p class="state-title">無法載入帳號列表</p>
         <p class="state-desc">{{ error }}</p>
-        <button mat-flat-button type="button" class="retry-btn" (click)="loadUsers()">
-          <span class="btn-content">
-            <app-svg-icon name="refresh" [size]="16" />
-            <span>重新載入</span>
-          </span>
+        <button type="button" class="retry-btn" (click)="loadUsers()">
+          <app-svg-icon name="refresh" [size]="15" />
+          <span>重新載入</span>
         </button>
       </div>
     } @else if (users().length === 0) {
       <div class="state-box">
         <div class="state-icon">
-          <app-svg-icon name="users" [size]="28" />
+          <app-svg-icon name="users" [size]="24" />
         </div>
-        <p class="state-title">目前尚無任何帳號資料</p>
-        <button mat-flat-button type="button" class="primary-action" (click)="openCreateDialog()">
+        <p class="state-title">目前尚無帳號資料</p>
+        <button type="button" class="primary-cta" (click)="openCreateDialog()">
           新增第一個帳號
         </button>
       </div>
     } @else {
-      <div class="table-scroll">
-        <table mat-table [dataSource]="users()" class="users-table">
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>姓名</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="name-cell">
-                <span class="avatar-dot">{{ row.name.slice(0, 1) }}</span>
-                <span class="user-name">{{ row.name }}</span>
-                @if (isSelf(row)) {
-                  <span class="self-tag">目前登入</span>
-                }
-              </div>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="email">
-            <th mat-header-cell *matHeaderCellDef>Email</th>
-            <td mat-cell *matCellDef="let row" class="mono-cell">{{ row.email }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="role">
-            <th mat-header-cell *matHeaderCellDef>角色權限</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="role-badge" [class.admin]="row.role === 'ADMIN'">
-                <app-svg-icon [name]="row.role === 'ADMIN' ? 'shield' : 'user'" [size]="14" />
-                <span>{{ row.role === 'ADMIN' ? '管理員 (ADMIN)' : '一般使用者 (USER)' }}</span>
+      <div class="user-list" role="list">
+        @for (row of users(); track row.id) {
+          <div class="user-row" role="listitem">
+            <div class="user-main">
+              <span class="avatar-circle" [class.admin]="row.role === 'ADMIN'">
+                {{ row.name.slice(0, 1) }}
               </span>
-            </td>
-          </ng-container>
+              <div class="user-copy">
+                <div class="name-line">
+                  <span class="user-name">{{ row.name }}</span>
+                  @if (isSelf(row)) {
+                    <span class="self-tag">目前登入</span>
+                  }
+                </div>
+                <span class="user-email">{{ row.email }}</span>
+              </div>
+            </div>
 
-          <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>建立時間</th>
-            <td mat-cell *matCellDef="let row" class="date-cell">
-              {{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
+            <div class="user-right">
+              <span class="role-pill" [class.admin]="row.role === 'ADMIN'">
+                <app-svg-icon [name]="row.role === 'ADMIN' ? 'shield' : 'user'" [size]="12" />
+                <span>{{ row.role === 'ADMIN' ? '管理員' : '一般使用者' }}</span>
+              </span>
+              <span class="created-date">{{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+            </div>
+          </div>
+        }
       </div>
     }
   </div>

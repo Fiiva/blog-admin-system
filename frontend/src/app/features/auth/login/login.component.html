@@ -1,104 +1,97 @@
 <div class="login-page">
-  <div class="login-card">
-    <div class="login-header">
+  <div class="login-container">
+    <header class="login-header">
       <div class="brand-emblem" aria-hidden="true">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
           <line x1="8" y1="7" x2="16" y2="7" />
-          <line x1="8" y1="11" x2="14" y2="11" />
+          <line x1="8" y1="11" x2="13" y2="11" />
         </svg>
       </div>
-      <h1>Blog Admin System</h1>
-      <p>請使用管理員或一般使用者帳號登入後台</p>
+      <h1>Blog Admin</h1>
+      <p>以管理員或一般使用者帳號登入內容空間</p>
+    </header>
+
+    <div class="login-sheet">
+      @if (errorMessage(); as error) {
+        <div class="alert-error" role="alert">
+          <app-svg-icon name="alert" [size]="16" />
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            placeholder="name@blog.com"
+            autocomplete="email"
+          />
+          @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+            <mat-error>請輸入 Email</mat-error>
+          }
+          @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+            <mat-error>請輸入正確的 Email 格式</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>密碼</mat-label>
+          <input
+            matInput
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            placeholder="請輸入密碼"
+            autocomplete="current-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="切換密碼顯示"
+            (click)="togglePasswordVisibility()"
+          >
+            <app-svg-icon [name]="hidePassword() ? 'eye' : 'eye-off'" [size]="17" />
+          </button>
+          @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+            <mat-error>請輸入密碼</mat-error>
+          }
+        </mat-form-field>
+
+        <button
+          type="submit"
+          class="submit-btn"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            <span class="btn-loading">
+              <mat-spinner diameter="16" />
+              <span>登入驗證中...</span>
+            </span>
+          } @else {
+            <span>登入</span>
+          }
+        </button>
+      </form>
     </div>
 
-    @if (errorMessage(); as error) {
-      <div class="alert-error" role="alert">
-        <app-svg-icon name="alert" [size]="18" />
-        <span>{{ error }}</span>
-      </div>
-    }
-
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form" novalidate>
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Email</mat-label>
-        <input
-          matInput
-          type="email"
-          formControlName="email"
-          placeholder="admin@blog.com"
-          autocomplete="email"
-        />
-        <span matTextPrefix class="field-icon">
-          <app-svg-icon name="mail" [size]="16" />
-        </span>
-        @if (form.controls.email.hasError('required') && form.controls.email.touched) {
-          <mat-error>請輸入 Email</mat-error>
-        }
-        @if (form.controls.email.hasError('email') && form.controls.email.touched) {
-          <mat-error>請輸入正確的 Email 格式</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>密碼</mat-label>
-        <input
-          matInput
-          [type]="hidePassword() ? 'password' : 'text'"
-          formControlName="password"
-          placeholder="請輸入密碼"
-          autocomplete="current-password"
-        />
-        <span matTextPrefix class="field-icon">
-          <app-svg-icon name="lock" [size]="16" />
-        </span>
-        <button
-          mat-icon-button
-          matSuffix
-          type="button"
-          aria-label="切換密碼顯示"
-          (click)="togglePasswordVisibility()"
-        >
-          <app-svg-icon [name]="hidePassword() ? 'eye' : 'eye-off'" [size]="18" />
-        </button>
-        @if (form.controls.password.hasError('required') && form.controls.password.touched) {
-          <mat-error>請輸入密碼</mat-error>
-        }
-      </mat-form-field>
-
-      <button
-        mat-flat-button
-        type="submit"
-        class="submit-btn"
-        [disabled]="submitting()"
-      >
-        @if (submitting()) {
-          <span class="btn-loading">
-            <mat-spinner diameter="18" />
-            <span>登入驗證中...</span>
-          </span>
-        } @else {
-          <span>登入後台</span>
-        }
-      </button>
-    </form>
-
-    <div class="demo-panel">
-      <div class="demo-title">預設測試帳號（點擊快速填入）</div>
-      <div class="demo-list">
+    <div class="demo-bar">
+      <span class="demo-label">測試帳號快速填入</span>
+      <div class="demo-pills">
         @for (acc of demoAccounts; track acc.email) {
           <button
             type="button"
-            class="demo-item"
+            class="demo-pill"
             [disabled]="submitting()"
+            [attr.title]="acc.email + ' / ' + acc.password"
             (click)="fillDemoAccount(acc)"
           >
-            <div class="demo-item-top">
-              <span class="demo-name">{{ acc.label }}</span>
-              <span class="demo-role" [class.admin]="acc.isAdmin">{{ acc.roleLabel }}</span>
-            </div>
-            <div class="demo-cred">{{ acc.email }} / {{ acc.password }}</div>
+            <span>{{ acc.label }}</span>
+            <span class="pill-tag" [class.admin]="acc.isAdmin">{{ acc.roleLabel }}</span>
           </button>
         }
       </div>

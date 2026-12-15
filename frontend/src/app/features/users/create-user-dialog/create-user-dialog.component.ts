@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -19,7 +19,6 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -30,31 +29,47 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .dialog-title {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0;
-        font-size: 1.15rem;
-        font-weight: 700;
-        color: #0f172a;
+      .dialog-body {
+        padding: 28px 28px 18px;
       }
 
-      .title-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: #eff6ff;
-        color: #2563eb;
+      .dialog-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .dialog-title {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--ink-primary);
+      }
+
+      .close-icon-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-muted);
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+          background-color: var(--bg-subtle);
+          color: var(--ink-primary);
+        }
       }
 
       .dialog-subtitle {
-        margin: 6px 0 18px;
+        margin: 6px 0 20px;
         font-size: 0.85rem;
-        color: #64748b;
+        color: var(--ink-muted);
       }
 
       .alert-error {
@@ -62,11 +77,11 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         align-items: center;
         gap: 8px;
         padding: 10px 12px;
-        border-radius: 8px;
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #b91c1c;
-        font-size: 0.85rem;
+        border-radius: var(--radius-sm);
+        background-color: var(--status-takedown-bg);
+        border: 1px solid var(--status-takedown-border);
+        color: var(--status-takedown-ink);
+        font-size: 0.84rem;
         margin-bottom: 14px;
       }
 
@@ -74,7 +89,7 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         display: flex;
         flex-direction: column;
         gap: 6px;
-        min-width: 320px;
+        min-width: 300px;
       }
 
       .full-width {
@@ -84,30 +99,70 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
       .dialog-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 8px;
-        padding-top: 12px;
+        gap: 10px;
+        padding: 16px 28px 24px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .cancel-btn {
+        height: 38px;
+        padding: 0 16px;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.86rem;
+        font-weight: 500;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+          background-color: var(--bg-subtle);
+          color: var(--ink-primary);
+        }
       }
 
       .submit-btn {
-        background-color: #2563eb !important;
-        color: #ffffff !important;
-      }
-
-      .btn-inner {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        justify-content: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 18px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background-color: var(--accent-ink);
+        color: var(--bg-canvas);
+        font-family: var(--font-sans);
+        font-size: 0.86rem;
+        font-weight: 500;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+          background-color: var(--accent-ink-hover);
+        }
+
+        &:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
       }
     `,
   ],
   template: `
-    <div mat-dialog-content>
-      <h2 class="dialog-title">
-        <span class="title-icon">
-          <app-svg-icon name="users" [size]="18" />
-        </span>
-        <span>新增後台帳號</span>
-      </h2>
+    <div class="dialog-body">
+      <div class="dialog-top">
+        <h2 class="dialog-title">新增帳號</h2>
+        <button
+          type="button"
+          class="close-icon-btn"
+          aria-label="關閉彈窗"
+          [disabled]="submitting()"
+          (click)="cancel()"
+        >
+          <app-svg-icon name="close" [size]="18" />
+        </button>
+      </div>
       <p class="dialog-subtitle">建立新的管理員（ADMIN）或一般使用者（USER）帳號</p>
 
       @if (errorMessage(); as error) {
@@ -165,29 +220,26 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>帳號角色</mat-label>
           <mat-select formControlName="role">
-            <mat-option value="USER">一般使用者 (USER) — 可新增、編輯與刪除自己的文章，並檢視他人已發佈文章</mat-option>
-            <mat-option value="ADMIN">管理員 (ADMIN) — 可管理系統帳號，檢視與下架已發佈文章</mat-option>
+            <mat-option value="USER">一般使用者 (USER) — 可新增、編輯與刪除自己的文章</mat-option>
+            <mat-option value="ADMIN">管理員 (ADMIN) — 可管理帳號、檢視與下架已發佈文章</mat-option>
           </mat-select>
         </mat-form-field>
       </form>
     </div>
 
-    <div mat-dialog-actions class="dialog-actions">
-      <button mat-stroked-button type="button" [disabled]="submitting()" (click)="cancel()">
+    <div class="dialog-actions">
+      <button type="button" class="cancel-btn" [disabled]="submitting()" (click)="cancel()">
         取消
       </button>
       <button
-        mat-flat-button
         type="submit"
         form="create-user-form"
         class="submit-btn"
         [disabled]="submitting()"
       >
         @if (submitting()) {
-          <span class="btn-inner">
-            <mat-spinner diameter="16" />
-            <span>建立中...</span>
-          </span>
+          <mat-spinner diameter="15" />
+          <span>建立中...</span>
         } @else {
           <span>確認建立</span>
         }

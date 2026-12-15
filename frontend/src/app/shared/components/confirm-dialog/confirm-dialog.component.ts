@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SvgIconComponent } from '../svg-icon/svg-icon.component';
 
 export interface ConfirmDialogData {
@@ -14,79 +13,122 @@ export interface ConfirmDialogData {
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, SvgIconComponent],
+  imports: [SvgIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
+      .confirm-body {
+        padding: 28px 28px 20px;
+      }
+
       .dialog-header {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin-bottom: 8px;
+        margin-bottom: 12px;
       }
 
       .icon-badge {
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: #fef2f2;
-        color: #dc2626;
+        background: var(--status-takedown-bg);
+        color: var(--status-takedown-ink);
+        border: 1px solid var(--status-takedown-border);
       }
 
       .icon-badge.info {
-        background: #eff6ff;
-        color: #2563eb;
+        background: var(--bg-subtle);
+        color: var(--ink-primary);
+        border-color: var(--border-hairline);
       }
 
       h2 {
         margin: 0;
-        font-size: 1.125rem;
+        font-family: var(--font-serif);
+        font-size: 1.2rem;
         font-weight: 600;
-        color: #0f172a;
+        color: var(--ink-primary);
       }
 
       .dialog-message {
-        margin: 8px 0 0;
-        color: #475569;
-        line-height: 1.6;
-        font-size: 0.9375rem;
+        margin: 0;
+        color: var(--ink-secondary);
+        line-height: 1.7;
+        font-size: 0.92rem;
       }
 
       .dialog-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 8px;
-        padding-top: 16px;
+        gap: 10px;
+        padding: 16px 28px 24px;
+        border-top: 1px solid var(--border-hairline);
       }
 
-      .danger-btn {
-        background-color: #dc2626 !important;
-        color: #ffffff !important;
+      .cancel-btn {
+        border: 1px solid var(--border-hairline);
+        background: transparent;
+        color: var(--ink-secondary);
+        padding: 8px 16px;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color var(--transition-fast), color var(--transition-fast);
+
+        &:hover {
+          background-color: var(--bg-subtle);
+          color: var(--ink-primary);
+        }
+      }
+
+      .confirm-btn {
+        border: none;
+        background: var(--ink-primary);
+        color: var(--bg-canvas);
+        padding: 8px 18px;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: opacity var(--transition-fast);
+
+        &:hover {
+          opacity: 0.9;
+        }
+
+        &.danger {
+          background: var(--status-takedown-ink);
+          color: #ffffff;
+        }
       }
     `,
   ],
   template: `
-    <div mat-dialog-content>
+    <div class="confirm-body">
       <div class="dialog-header">
-        <span class="icon-badge" [class.info]="!data.danger">
-          <app-svg-icon name="alert" [size]="20" />
+        <span class="icon-badge" [class.info]="data.danger === false">
+          <app-svg-icon name="alert" [size]="18" />
         </span>
         <h2>{{ data.title }}</h2>
       </div>
       <p class="dialog-message">{{ data.message }}</p>
     </div>
 
-    <div mat-dialog-actions class="dialog-actions">
-      <button mat-stroked-button type="button" (click)="close(false)">
+    <div class="dialog-actions">
+      <button type="button" class="cancel-btn" (click)="close(false)">
         {{ data.cancelLabel || '取消' }}
       </button>
       <button
-        mat-flat-button
         type="button"
-        [class.danger-btn]="data.danger !== false"
+        class="confirm-btn"
+        [class.danger]="data.danger !== false"
         (click)="close(true)"
       >
         {{ data.confirmLabel || '確認刪除' }}

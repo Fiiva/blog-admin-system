@@ -15,7 +15,6 @@ import {
   MatAutocompleteSelectedEvent,
   MatAutocompleteTrigger,
 } from '@angular/material/autocomplete';
-import { MatButtonModule } from '@angular/material/button';
 import { MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -42,7 +41,6 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
     MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,
-    MatButtonModule,
     MatChipsModule,
     MatRadioModule,
     MatProgressSpinnerModule,

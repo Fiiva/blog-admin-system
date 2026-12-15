@@ -8,11 +8,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTableModule } from '@angular/material/table';
 import { finalize } from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
 import { User } from '../../../core/models/auth.model';
@@ -26,8 +24,6 @@ import { CreateUserDialogComponent } from '../create-user-dialog/create-user-dia
   standalone: true,
   imports: [
     DatePipe,
-    MatButtonModule,
-    MatTableModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
     SvgIconComponent,
@@ -40,8 +36,6 @@ export class UserManagementComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-
-  readonly displayedColumns: readonly string[] = ['name', 'email', 'role', 'createdAt'];
 
   readonly users = signal<User[]>([]);
   readonly loading = signal(false);

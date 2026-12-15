@@ -1,23 +1,26 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Article } from '../../../core/models/article.model';
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
 
 @Component({
   selector: 'app-article-detail-dialog',
   standalone: true,
-  imports: [DatePipe, MatDialogModule, MatButtonModule, SvgIconComponent],
+  imports: [DatePipe, SvgIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .detail-header {
+      .reader-wrap {
+        padding: 32px 34px 20px;
+      }
+
+      .reader-top {
         display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding-bottom: 14px;
-        border-bottom: 1px solid #e2e8f0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
       }
 
       .badge-row {
@@ -31,33 +34,33 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        padding: 4px 10px;
+        font-size: 0.76rem;
+        font-weight: 500;
+        padding: 3px 10px;
         border-radius: 999px;
-        background: #f1f5f9;
-        color: #475569;
+        background-color: var(--status-draft-bg);
+        color: var(--status-draft-ink);
 
         .dot {
-          width: 7px;
-          height: 7px;
+          width: 6px;
+          height: 6px;
           border-radius: 50%;
-          background: #94a3b8;
+          background-color: var(--ink-muted);
         }
 
         &.published {
-          background: #ecfdf5;
-          color: #047857;
+          background-color: var(--status-published-bg);
+          color: var(--status-published-ink);
           .dot {
-            background: #10b981;
+            background-color: var(--status-published-ink);
           }
         }
 
         &.takedown {
-          background: #fef2f2;
-          color: #b91c1c;
+          background-color: var(--status-takedown-bg);
+          color: var(--status-takedown-ink);
           .dot {
-            background: #dc2626;
+            background-color: var(--status-takedown-ink);
           }
         }
       }
@@ -66,29 +69,53 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        font-size: 0.76rem;
-        font-weight: 600;
-        padding: 3px 10px;
+        font-size: 0.74rem;
+        font-weight: 500;
+        padding: 2px 9px;
         border-radius: 999px;
-        background: #fffbeb;
-        color: #b45309;
-        border: 1px solid #fde68a;
+        background-color: var(--status-edited-bg);
+        color: var(--status-edited-ink);
+        border: 1px solid var(--status-edited-border);
+      }
+
+      .close-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition: background-color var(--transition-fast), color var(--transition-fast);
+
+        &:hover {
+          background-color: var(--bg-subtle);
+          color: var(--ink-primary);
+        }
       }
 
       h2 {
-        margin: 0;
-        font-size: 1.3rem;
+        margin: 0 0 12px;
+        font-family: var(--font-serif);
+        font-size: 1.55rem;
         font-weight: 700;
-        color: #0f172a;
-        line-height: 1.4;
+        color: var(--ink-primary);
+        line-height: 1.38;
+        letter-spacing: -0.02em;
       }
 
       .meta-list {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px 18px;
+        gap: 8px 18px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border-hairline);
         font-size: 0.82rem;
-        color: #64748b;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
       }
 
       .meta-item {
@@ -98,7 +125,7 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
       }
 
       .meta-item.edited-time {
-        color: #b45309;
+        color: var(--status-edited-ink);
         font-weight: 500;
       }
 
@@ -106,14 +133,14 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         display: flex;
         align-items: flex-start;
         gap: 10px;
-        margin-top: 14px;
+        margin-top: 16px;
         padding: 12px 14px;
-        border-radius: 10px;
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #991b1b;
-        font-size: 0.85rem;
-        line-height: 1.5;
+        border-radius: var(--radius-sm);
+        background-color: var(--status-takedown-bg);
+        border: 1px solid var(--status-takedown-border);
+        color: var(--status-takedown-ink);
+        font-size: 0.84rem;
+        line-height: 1.6;
       }
 
       .tags-section {
@@ -121,47 +148,79 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         align-items: center;
         flex-wrap: wrap;
         gap: 6px;
-        margin-top: 14px;
+        margin-top: 16px;
       }
 
       .tag-chip {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 500;
-        color: #334155;
-        background: #f1f5f9;
-        border: 1px solid #e2e8f0;
-        padding: 2px 9px;
-        border-radius: 6px;
+        color: var(--ink-secondary);
+        background-color: var(--bg-subtle);
+        padding: 3px 10px;
+        border-radius: 999px;
       }
 
       .content-body {
-        margin-top: 18px;
-        padding: 16px 18px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        color: #1e293b;
-        font-size: 0.94rem;
-        line-height: 1.8;
+        margin-top: 20px;
+        padding: 22px 24px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        color: var(--ink-primary);
+        font-size: 0.96rem;
+        line-height: 1.9;
         white-space: pre-wrap;
         word-break: break-word;
-        max-height: 46vh;
+        max-height: 48vh;
         overflow-y: auto;
       }
 
-      .dialog-actions {
+      .reader-footer {
         display: flex;
         justify-content: flex-end;
-        padding-top: 14px;
+        padding: 16px 34px 24px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .close-btn {
+        height: 38px;
+        padding: 0 18px;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: 0.86rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color var(--transition-fast);
+
+        &:hover {
+          background-color: var(--bg-subtle);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .reader-wrap {
+          padding: 22px 20px 16px;
+        }
+
+        .reader-footer {
+          padding: 14px 20px 20px;
+        }
+
+        h2 {
+          font-size: 1.3rem;
+        }
       }
     `,
   ],
   template: `
-    <div mat-dialog-content>
-      <div class="detail-header">
+    <div class="reader-wrap">
+      <div class="reader-top">
         <div class="badge-row">
           <span
             class="status-pill"
@@ -192,33 +251,37 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
           }
         </div>
 
-        <h2>{{ article.title }}</h2>
+        <button type="button" class="close-icon-btn" aria-label="關閉文章檢視" (click)="close()">
+          <app-svg-icon name="close" [size]="18" />
+        </button>
+      </div>
 
-        <div class="meta-list">
-          <span class="meta-item">
-            <app-svg-icon name="user" [size]="14" />
-            <span>作者：{{ article.authorName }}</span>
+      <h2>{{ article.title }}</h2>
+
+      <div class="meta-list">
+        <span class="meta-item">
+          <app-svg-icon name="user" [size]="14" />
+          <span>{{ article.authorName }}</span>
+        </span>
+        <span class="meta-item">
+          <app-svg-icon name="clock" [size]="14" />
+          <span>建立於 {{ article.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+        </span>
+        @if (article.edited && article.lastEditedAt) {
+          <span class="meta-item edited-time">
+            <app-svg-icon name="edit" [size]="14" />
+            <span>最後編輯 {{ article.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}</span>
           </span>
-          <span class="meta-item">
-            <app-svg-icon name="clock" [size]="14" />
-            <span>建立時間：{{ article.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
-          </span>
-          @if (article.edited && article.lastEditedAt) {
-            <span class="meta-item edited-time">
-              <app-svg-icon name="edit" [size]="14" />
-              <span>最後編輯：{{ article.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}</span>
-            </span>
-          }
-        </div>
+        }
       </div>
 
       @if (article.status === 'takedown') {
         <div class="takedown-banner" role="alert">
-          <app-svg-icon name="ban" [size]="18" />
+          <app-svg-icon name="ban" [size]="17" />
           <div>
             此文章已於
             <strong>{{ article.takedownAt | date: 'yyyy/MM/dd HH:mm' }}</strong>
-            由管理員下架。下架後的文章不會對其他一般使用者顯示，且無法再編輯或重新上架。
+            由管理員下架；下架後其他一般使用者將無法檢視，且作者無法重新編輯或上架。
           </div>
         </div>
       }
@@ -237,8 +300,8 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
       <div class="content-body">{{ article.content }}</div>
     </div>
 
-    <div mat-dialog-actions class="dialog-actions">
-      <button mat-stroked-button type="button" (click)="close()">關閉</button>
+    <div class="reader-footer">
+      <button type="button" class="close-btn" (click)="close()">關閉</button>
     </div>
   `,
 })
