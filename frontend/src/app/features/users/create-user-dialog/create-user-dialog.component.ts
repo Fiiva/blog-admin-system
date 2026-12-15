@@ -13,6 +13,7 @@ import { UserRole } from '../../../core/models/auth.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UserService } from '../../../core/services/user.service';
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
+import { noWhitespaceValidator } from '../../../shared/validators/no-whitespace.validator';
 
 @Component({
   selector: 'app-create-user-dialog',
@@ -176,7 +177,11 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>使用者姓名</mat-label>
           <input matInput type="text" formControlName="name" placeholder="例如：王小明" />
-          @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+          @if (
+            (form.controls.name.hasError('required') ||
+              form.controls.name.hasError('whitespace')) &&
+            form.controls.name.touched
+          ) {
             <mat-error>請輸入使用者姓名</mat-error>
           }
         </mat-form-field>
@@ -209,10 +214,18 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
           >
             <app-svg-icon [name]="hidePassword() ? 'eye' : 'eye-off'" [size]="16" />
           </button>
-          @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+          @if (
+            (form.controls.password.hasError('required') ||
+              form.controls.password.hasError('whitespace')) &&
+            form.controls.password.touched
+          ) {
             <mat-error>請輸入密碼</mat-error>
           }
-          @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
+          @if (
+            !form.controls.password.hasError('whitespace') &&
+            form.controls.password.hasError('minlength') &&
+            form.controls.password.touched
+          ) {
             <mat-error>密碼長度至少需 6 個字元</mat-error>
           }
         </mat-form-field>
@@ -258,9 +271,12 @@ export class CreateUserDialogComponent {
   readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
+    name: ['', [Validators.required, noWhitespaceValidator, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
+    password: [
+      '',
+      [Validators.required, noWhitespaceValidator, Validators.minLength(6), Validators.maxLength(100)],
+    ],
     role: this.fb.nonNullable.control<UserRole>('USER', [Validators.required]),
   });
 

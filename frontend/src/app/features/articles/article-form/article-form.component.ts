@@ -31,6 +31,7 @@ import { ArticleService } from '../../../core/services/article.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
+import { noWhitespaceValidator } from '../../../shared/validators/no-whitespace.validator';
 
 @Component({
   selector: 'app-article-form',
@@ -89,8 +90,8 @@ export class ArticleFormComponent implements OnInit {
   });
 
   readonly form = this.fb.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(200)]],
-    content: ['', [Validators.required]],
+    title: ['', [Validators.required, noWhitespaceValidator, Validators.maxLength(200)]],
+    content: ['', [Validators.required, noWhitespaceValidator]],
     tags: this.fb.nonNullable.control<string[]>([]),
     status: this.fb.nonNullable.control<EditableArticleStatus>('draft', [Validators.required]),
   });

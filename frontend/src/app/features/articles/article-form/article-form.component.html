@@ -56,7 +56,11 @@
           />
           <div class="title-foot">
             <div class="field-error-slot">
-              @if (form.controls.title.hasError('required') && form.controls.title.touched) {
+              @if (
+                (form.controls.title.hasError('required') ||
+                  form.controls.title.hasError('whitespace')) &&
+                form.controls.title.touched
+              ) {
                 <span class="inline-error">請輸入文章標題</span>
               } @else if (form.controls.title.hasError('maxlength') && form.controls.title.touched) {
                 <span class="inline-error">文章標題不可超過 200 字元</span>
@@ -77,7 +81,11 @@
             rows="12"
             placeholder="在這裡寫下您的想法與內容..."
           ></textarea>
-          @if (form.controls.content.hasError('required') && form.controls.content.touched) {
+          @if (
+            (form.controls.content.hasError('required') ||
+              form.controls.content.hasError('whitespace')) &&
+            form.controls.content.touched
+          ) {
             <span class="inline-error">請輸入文章內容</span>
           }
         </div>

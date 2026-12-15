@@ -85,11 +85,20 @@ docker compose down
    npm start
    ```
 
-### 執行後端測試
+### 執行自動化測試
+
+後端整合測試：
 
 ```bash
 cd backend
 mvn test
+```
+
+前端單元測試（Vitest）：
+
+```bash
+cd frontend
+npm test
 ```
 
 ---

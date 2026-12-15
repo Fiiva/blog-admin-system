@@ -69,7 +69,7 @@ public class ArticleService {
             }
 
             if (!titleFilter.isEmpty()) {
-                predicates.add(cb.like(cb.lower(root.get("title")), "%" + titleFilter.toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("title")), toContainsLikePattern(titleFilter), '\\'));
             }
 
             if (statusFilter != null) {
@@ -109,7 +109,7 @@ public class ArticleService {
             predicates.add(cb.equal(root.get("author").get("id"), principal.getId()));
 
             if (!titleFilter.isEmpty()) {
-                predicates.add(cb.like(cb.lower(root.get("title")), "%" + titleFilter.toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("title")), toContainsLikePattern(titleFilter), '\\'));
             }
             if (statusFilter != null) {
                 predicates.add(cb.equal(root.get("status"), statusFilter));
@@ -244,6 +244,14 @@ public class ArticleService {
         if (!entity.getAuthor().getId().equals(principal.getId())) {
             throw new ForbiddenOperationException("權限不足：僅文章建立者可編輯或刪除此文章");
         }
+    }
+
+    private String toContainsLikePattern(String keyword) {
+        String escaped = keyword.toLowerCase()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 
     private Set<String> sanitizeTags(List<String> inputTags) {

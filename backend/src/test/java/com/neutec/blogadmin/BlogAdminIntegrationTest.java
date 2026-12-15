@@ -231,6 +231,19 @@ class BlogAdminIntegrationTest {
                 .andExpect(jsonPath("$.published").isNumber())
                 .andExpect(jsonPath("$.takedown").isNumber());
 
+        // Verify SQL LIKE wildcards in title search are escaped and do not match all articles
+        mockMvc.perform(get("/api/articles")
+                        .param("title", "%")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mockMvc.perform(get("/api/articles/mine")
+                        .param("title", "_")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
         mockMvc.perform(get("/api/articles/mine")
                         .param("status", "takedown")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
