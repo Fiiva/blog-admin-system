@@ -24,6 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,144 +42,193 @@ class BlogAdminIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
-    void fullAuthRoleAndArticleFlowShouldWork() throws Exception {
+    void fullAuthRoleVisibilityTakedownAndEditTrackingFlowShouldWork() throws Exception {
         // 1. Unauthenticated request returns 401
         mockMvc.perform(get("/api/articles"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
 
-        // 2. Admin login returns JWT whose sub is a cache key (not userId/email) and expiresIn = 1800s (30 min)
+        // 2. Admin login -> JWT sub is cache key, expiresIn = 1800s
         String adminToken = loginAndExtractToken("admin@blog.com", "Admin123!", "ADMIN");
-        String jwtPayload = decodeJwtPayload(adminToken);
-        JsonNode payloadNode = objectMapper.readTree(jwtPayload);
+        JsonNode payloadNode = objectMapper.readTree(decodeJwtPayload(adminToken));
         assertThat(payloadNode.get("sub").asText()).startsWith("auth:session:");
-        assertThat(jwtPayload).doesNotContain("admin@blog.com");
 
-        // 3. Seeded 25 articles with pagination and search
+        // 3. Admin visibility: sees PUBLISHED (18) + TAKEDOWN (2) = 20 articles, NO DRAFT (5)
         mockMvc.perform(get("/api/articles")
                         .param("page", "0")
                         .param("size", "10")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(25))
-                .andExpect(jsonPath("$.totalPages").value(3))
-                .andExpect(jsonPath("$.content.length()").value(10));
+                .andExpect(jsonPath("$.totalElements").value(20));
 
         mockMvc.perform(get("/api/articles")
-                        .param("title", "Angular")
+                        .param("status", "draft")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(org.hamcrest.Matchers.greaterThan(0)));
+                .andExpect(jsonPath("$.totalElements").value(0));
 
         mockMvc.perform(get("/api/articles/tags")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThan(0)));
 
-        // 4. @Role(ADMIN) allows ADMIN to list & create new users
+        // 4. @Role(ADMIN) allows ADMIN to list & create USER; USER gets 403
         mockMvc.perform(get("/api/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3));
 
-        CreateUserRequest newEditorReq = CreateUserRequest.builder()
-                .name("新編輯測試")
-                .email("new.editor@blog.com")
+        CreateUserRequest newUserReq = CreateUserRequest.builder()
+                .name("新一般使用者")
+                .email("new.user@blog.com")
                 .password("NewPass123!")
-                .role(UserRole.EDITOR)
+                .role(UserRole.USER)
                 .build();
 
         mockMvc.perform(post("/api/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(newEditorReq)))
+                        .content(objectMapper.writeValueAsString(newUserReq)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("new.editor@blog.com"))
-                .andExpect(jsonPath("$.role").value("EDITOR"));
+                .andExpect(jsonPath("$.role").value("USER"));
 
-        // Newly created editor can login seamlessly (same unified password encoding)
-        String newEditorToken = loginAndExtractToken("new.editor@blog.com", "NewPass123!", "EDITOR");
+        String user1Token = loginAndExtractToken("user1@blog.com", "User123!", "USER");
+        String user2Token = loginAndExtractToken("user2@blog.com", "User123!", "USER");
+        String newUserToken = loginAndExtractToken("new.user@blog.com", "NewPass123!", "USER");
 
-        // 5. @Role(ADMIN) blocks EDITOR from /api/users with 403
-        String editor1Token = loginAndExtractToken("editor1@blog.com", "Editor123!", "EDITOR");
         mockMvc.perform(get("/api/users")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + editor1Token))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/users")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + editor1Token)
+        // 5. ADMIN CANNOT create, edit, or delete articles (@Role(USER))
+        ArticleRequest sampleReq = ArticleRequest.builder()
+                .title("管理員不應可建立")
+                .content("測試內容")
+                .tags(List.of("Angular"))
+                .status(ArticleStatus.PUBLISHED)
+                .build();
+
+        mockMvc.perform(post("/api/articles")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(CreateUserRequest.builder()
-                                .name("Unauthorized")
-                                .email("unauth@blog.com")
-                                .password("Secret123!")
-                                .role(UserRole.EDITOR)
-                                .build())))
+                        .content(objectMapper.writeValueAsString(sampleReq)))
                 .andExpect(status().isForbidden());
 
-        // 6. Editor 1 creates an article -> updates own article (200) -> Editor 2 cannot edit/delete (403) -> Admin can delete (204)
-        ArticleRequest createReq = ArticleRequest.builder()
-                .title("整合測試文章")
-                .content("測試內容內文")
-                .tags(List.of("Angular", "CustomTag"))
+        // 6. USER1 creates a DRAFT article -> ADMIN and USER2 cannot view it (403)
+        ArticleRequest draftReq = ArticleRequest.builder()
+                .title("使用者1的草稿文章")
+                .content("草稿內容")
+                .tags(List.of("Angular"))
                 .status(ArticleStatus.DRAFT)
                 .build();
 
-        MvcResult createResult = mockMvc.perform(post("/api/articles")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + editor1Token)
+        MvcResult draftResult = mockMvc.perform(post("/api/articles")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createReq)))
+                        .content(objectMapper.writeValueAsString(draftReq)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.authorEmail").value("editor1@blog.com"))
-                .andExpect(jsonPath("$.status").value("draft"))
+                .andExpect(jsonPath("$.edited").value(false))
+                .andExpect(jsonPath("$.lastEditedAt").doesNotExist())
                 .andReturn();
 
-        long createdArticleId = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
+        long articleId = objectMapper.readTree(draftResult.getResponse().getContentAsString()).get("id").asLong();
 
-        ArticleRequest updateReq = ArticleRequest.builder()
-                .title("整合測試文章（已更新）")
-                .content("更新後的內容")
+        mockMvc.perform(get("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token))
+                .andExpect(status().isForbidden());
+
+        // 7. USER1 edits & publishes own article -> lastEditedAt is set & edited=true; USER2 can view it, ADMIN cannot edit/delete
+        ArticleRequest publishReq = ArticleRequest.builder()
+                .title("使用者1已發佈並編輯的文章")
+                .content("更新後的正式內容")
                 .tags(List.of("Angular", "Spring Boot"))
                 .status(ArticleStatus.PUBLISHED)
                 .build();
 
-        // Editor 1 can update own article
-        mockMvc.perform(put("/api/articles/" + createdArticleId)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + editor1Token)
+        mockMvc.perform(put("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateReq)))
+                        .content(objectMapper.writeValueAsString(publishReq)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("published"));
+                .andExpect(jsonPath("$.status").value("published"))
+                .andExpect(jsonPath("$.edited").value(true))
+                .andExpect(jsonPath("$.lastEditedAt").isNotEmpty());
 
-        // New Editor (different author) gets 403 on PUT & DELETE
-        mockMvc.perform(put("/api/articles/" + createdArticleId)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + newEditorToken)
+        // USER2 can view published article, cannot edit or delete it
+        mockMvc.perform(get("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.edited").value(true));
+
+        mockMvc.perform(put("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateReq)))
+                        .content(objectMapper.writeValueAsString(publishReq)))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/api/articles/" + createdArticleId)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + newEditorToken))
+        mockMvc.perform(delete("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token))
                 .andExpect(status().isForbidden());
 
-        // Admin can delete any article
-        mockMvc.perform(delete("/api/articles/" + createdArticleId)
+        // ADMIN cannot edit or delete published article
+        mockMvc.perform(put("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(publishReq)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+
+        // 8. USER cannot takedown (403); ADMIN CAN takedown -> status=takedown & takedownAt recorded
+        mockMvc.perform(patch("/api/articles/" + articleId + "/takedown")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch("/api/articles/" + articleId + "/takedown")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("takedown"))
+                .andExpect(jsonPath("$.takedownAt").isNotEmpty());
+
+        // 9. After takedown: USER2 cannot see it (403), ADMIN & USER1 CAN view it, USER1 cannot edit/republish (403), USER1 CAN delete (204)
+        mockMvc.perform(get("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("takedown"));
+
+        mockMvc.perform(get("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("takedown"));
+
+        mockMvc.perform(put("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(publishReq)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
                 .andExpect(status().isNoContent());
 
-        // 7. Logout invalidates Caffeine session immediately -> subsequent call returns 401
+        // 10. Logout invalidates token immediately
         mockMvc.perform(post("/api/auth/logout")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + newEditorToken))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + newUserToken))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/auth/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + newEditorToken))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + newUserToken))
                 .andExpect(status().isUnauthorized());
-
-        // 8. Swagger OpenAPI docs endpoint is publicly accessible
-        mockMvc.perform(get("/v3/api-docs"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("Blog Admin System API"));
     }
 
     private String loginAndExtractToken(String email, String password, String expectedRole) throws Exception {

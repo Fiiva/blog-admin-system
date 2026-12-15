@@ -24,6 +24,7 @@ export class AuthService {
   readonly currentUser = this._user.asReadonly();
   readonly isAuthenticated = computed(() => Boolean(this._token() && this._user()));
   readonly isAdmin = computed(() => this._user()?.role === 'ADMIN');
+  readonly isUser = computed(() => this._user()?.role === 'USER');
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -129,12 +130,28 @@ export class AuthService {
     this._user.set(null);
   }
 
-  canModifyArticle(authorId: number): boolean {
+  canEditArticle(article: { authorId: number; status: string }): boolean {
     const user = this._user();
     if (!user) {
       return false;
     }
-    return user.role === 'ADMIN' || user.id === authorId;
+    return user.role === 'USER' && user.id === article.authorId && article.status !== 'takedown';
+  }
+
+  canDeleteArticle(article: { authorId: number }): boolean {
+    const user = this._user();
+    if (!user) {
+      return false;
+    }
+    return user.role === 'USER' && user.id === article.authorId;
+  }
+
+  canTakedownArticle(article: { status: string }): boolean {
+    const user = this._user();
+    if (!user) {
+      return false;
+    }
+    return user.role === 'ADMIN' && article.status === 'published';
   }
 
   private readStoredToken(): string | null {

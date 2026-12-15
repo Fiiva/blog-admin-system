@@ -32,6 +32,7 @@ import {
   ConfirmDialogData,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
+import { ArticleDetailDialogComponent } from '../article-detail-dialog/article-detail-dialog.component';
 
 @Component({
   selector: 'app-article-list',
@@ -81,10 +82,11 @@ export class ArticleListComponent implements OnInit {
   readonly loading = signal(false);
   readonly initialized = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly deletingId = signal<number | null>(null);
+  readonly busyArticleId = signal<number | null>(null);
 
   readonly currentUser = this.authService.currentUser;
   readonly isAdmin = this.authService.isAdmin;
+  readonly isUser = this.authService.isUser;
 
   readonly hasActiveFilters = computed(
     () => this.searchKeyword().trim().length > 0 || this.statusFilter() !== ''
@@ -165,16 +167,54 @@ export class ArticleListComponent implements OnInit {
     this.loadArticles();
   }
 
-  canModify(article: Article): boolean {
-    return this.authService.canModifyArticle(article.authorId);
+  canEdit(article: Article): boolean {
+    return this.authService.canEditArticle(article);
+  }
+
+  canDelete(article: Article): boolean {
+    return this.authService.canDeleteArticle(article);
+  }
+
+  canTakedown(article: Article): boolean {
+    return this.authService.canTakedownArticle(article);
   }
 
   isOwnArticle(article: Article): boolean {
     return this.currentUser()?.id === article.authorId;
   }
 
+  viewArticle(article: Article): void {
+    this.dialog.open(ArticleDetailDialogComponent, {
+      width: '680px',
+      maxWidth: '94vw',
+      data: article,
+    });
+  }
+
   editArticle(article: Article): void {
     void this.router.navigate(['/articles', article.id, 'edit']);
+  }
+
+  confirmTakedown(article: Article): void {
+    const dialogData: ConfirmDialogData = {
+      title: '確認下架文章',
+      message: `您確定要將「${article.title}」下架嗎？下架後其他一般使用者將無法檢視，且作者無法重新上架。`,
+      confirmLabel: '確認下架',
+      cancelLabel: '取消',
+      danger: true,
+    };
+
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '440px',
+      maxWidth: '92vw',
+      data: dialogData,
+    });
+
+    ref.afterClosed().subscribe((confirmed: boolean | undefined) => {
+      if (confirmed) {
+        this.takedownArticle(article);
+      }
+    });
   }
 
   confirmDelete(article: Article): void {
@@ -199,12 +239,32 @@ export class ArticleListComponent implements OnInit {
     });
   }
 
+  private takedownArticle(article: Article): void {
+    this.busyArticleId.set(article.id);
+
+    this.articleService
+      .takedownArticle(article.id)
+      .pipe(finalize(() => this.busyArticleId.set(null)))
+      .subscribe({
+        next: () => {
+          this.notification.success(`已下架文章「${article.title}」`);
+          this.loadArticles();
+        },
+        error: (err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status !== 401 && err.status !== 403) {
+            const apiError = err.error as Partial<ErrorResponse> | null;
+            this.notification.error(apiError?.message || '下架文章失敗，請稍後再試');
+          }
+        },
+      });
+  }
+
   private deleteArticle(article: Article): void {
-    this.deletingId.set(article.id);
+    this.busyArticleId.set(article.id);
 
     this.articleService
       .deleteArticle(article.id)
-      .pipe(finalize(() => this.deletingId.set(null)))
+      .pipe(finalize(() => this.busyArticleId.set(null)))
       .subscribe({
         next: () => {
           this.notification.success(`已刪除文章「${article.title}」`);

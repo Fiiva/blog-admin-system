@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard, userGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -28,6 +28,7 @@ export const routes: Routes = [
       },
       {
         path: 'articles/new',
+        canActivate: [userGuard],
         loadComponent: () =>
           import('./features/articles/article-form/article-form.component').then(
             (m) => m.ArticleFormComponent
@@ -36,6 +37,7 @@ export const routes: Routes = [
       },
       {
         path: 'articles/:id/edit',
+        canActivate: [userGuard],
         loadComponent: () =>
           import('./features/articles/article-form/article-form.component').then(
             (m) => m.ArticleFormComponent

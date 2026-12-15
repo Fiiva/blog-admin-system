@@ -1,4 +1,5 @@
-export type ArticleStatus = 'draft' | 'published';
+export type ArticleStatus = 'draft' | 'published' | 'takedown';
+export type EditableArticleStatus = 'draft' | 'published';
 
 export interface Article {
   id: number;
@@ -11,13 +12,16 @@ export interface Article {
   authorEmail: string;
   createdAt: string;
   updatedAt: string;
+  lastEditedAt: string | null;
+  edited: boolean;
+  takedownAt: string | null;
 }
 
 export interface ArticleRequest {
   title: string;
   content: string;
   tags: string[];
-  status: ArticleStatus;
+  status: EditableArticleStatus;
 }
 
 export interface ArticleQuery {

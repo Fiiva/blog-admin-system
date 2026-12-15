@@ -50,3 +50,24 @@ export const adminGuard: CanActivateFn = () => {
   notification.error('權限不足：僅限管理員（ADMIN）進入帳號管理頁面');
   return router.createUrlTree(['/articles']);
 };
+
+export const userGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const notification = inject(NotificationService);
+  const router = inject(Router);
+
+  const wasAuthenticated = authService.isAuthenticated();
+  if (!authService.syncSessionFromStorage()) {
+    if (wasAuthenticated) {
+      notification.error('登入憑證已失效或遺失，請重新登入');
+    }
+    return router.createUrlTree(['/login']);
+  }
+
+  if (authService.isUser()) {
+    return true;
+  }
+
+  notification.error('管理員不可新增或編輯文章內容，僅可檢視與執行下架');
+  return router.createUrlTree(['/articles']);
+};

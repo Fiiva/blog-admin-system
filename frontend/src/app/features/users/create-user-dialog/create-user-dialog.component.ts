@@ -108,7 +108,7 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         </span>
         <span>新增後台帳號</span>
       </h2>
-      <p class="dialog-subtitle">建立新的管理員（ADMIN）或編輯者（EDITOR）帳號</p>
+      <p class="dialog-subtitle">建立新的管理員（ADMIN）或一般使用者（USER）帳號</p>
 
       @if (errorMessage(); as error) {
         <div class="alert-error" role="alert">
@@ -165,8 +165,8 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>帳號角色</mat-label>
           <mat-select formControlName="role">
-            <mat-option value="EDITOR">編輯者 (EDITOR) — 僅可維護自己建立的文章</mat-option>
-            <mat-option value="ADMIN">管理員 (ADMIN) — 可管理全部文章與系統帳號</mat-option>
+            <mat-option value="USER">一般使用者 (USER) — 可新增、編輯與刪除自己的文章，並檢視他人已發佈文章</mat-option>
+            <mat-option value="ADMIN">管理員 (ADMIN) — 可管理系統帳號，檢視與下架已發佈文章</mat-option>
           </mat-select>
         </mat-form-field>
       </form>
@@ -209,7 +209,7 @@ export class CreateUserDialogComponent {
     name: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
-    role: this.fb.nonNullable.control<UserRole>('EDITOR', [Validators.required]),
+    role: this.fb.nonNullable.control<UserRole>('USER', [Validators.required]),
   });
 
   togglePassword(): void {
@@ -234,7 +234,7 @@ export class CreateUserDialogComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (created) => {
-          const roleText = created.role === 'ADMIN' ? '管理員' : '編輯者';
+          const roleText = created.role === 'ADMIN' ? '管理員' : '一般使用者';
           this.notification.success(`已建立${roleText}帳號：${created.email}`);
           this.dialogRef.close(created);
         },

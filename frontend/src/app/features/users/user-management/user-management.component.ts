@@ -52,8 +52,8 @@ export class UserManagementComponent implements OnInit {
   readonly adminCount = computed(
     () => this.users().filter((u) => u.role === 'ADMIN').length
   );
-  readonly editorCount = computed(
-    () => this.users().filter((u) => u.role === 'EDITOR').length
+  readonly userCount = computed(
+    () => this.users().filter((u) => u.role === 'USER').length
   );
 
   ngOnInit(): void {

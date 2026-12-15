@@ -27,6 +27,9 @@ public class ArticleResponse {
     private String authorEmail;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime lastEditedAt;
+    private boolean edited;
+    private LocalDateTime takedownAt;
 
     public static ArticleResponse from(Article article) {
         return ArticleResponse.builder()
@@ -40,6 +43,9 @@ public class ArticleResponse {
                 .authorEmail(article.getAuthor().getEmail())
                 .createdAt(article.getCreatedAt())
                 .updatedAt(article.getUpdatedAt())
+                .lastEditedAt(article.getLastEditedAt())
+                .edited(article.getLastEditedAt() != null)
+                .takedownAt(article.getTakedownAt())
                 .build();
     }
 }

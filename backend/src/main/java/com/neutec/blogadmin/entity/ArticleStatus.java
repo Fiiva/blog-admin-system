@@ -5,7 +5,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum ArticleStatus {
     DRAFT("draft"),
-    PUBLISHED("published");
+    PUBLISHED("published"),
+    TAKEDOWN("takedown");
 
     private final String value;
 
@@ -28,6 +29,6 @@ public enum ArticleStatus {
                 return status;
             }
         }
-        throw new IllegalArgumentException("不支援的文章發佈狀態: " + raw + "（僅支援 draft 或 published）");
+        throw new IllegalArgumentException("不支援的文章狀態: " + raw + "（僅支援 draft、published 或 takedown）");
     }
 }

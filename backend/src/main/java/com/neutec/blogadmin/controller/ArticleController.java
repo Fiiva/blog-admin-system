@@ -7,6 +7,7 @@ import com.neutec.blogadmin.entity.UserRole;
 import com.neutec.blogadmin.security.CustomUserDetails;
 import com.neutec.blogadmin.security.Role;
 import com.neutec.blogadmin.service.ArticleService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,7 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/articles")
-@Role({UserRole.ADMIN, UserRole.EDITOR})
+@Role({UserRole.ADMIN, UserRole.USER})
 @SecurityRequirement(name = "BearerAuth")
 @Tag(name = "Articles")
 public class ArticleController {
@@ -31,25 +32,33 @@ public class ArticleController {
     }
 
     @GetMapping
+    @Operation(summary = "分頁查詢文章（依角色自動過濾可見範圍）")
     public ResponseEntity<PageResponse<ArticleResponse>> list(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(service.searchArticles(title, status, page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(service.searchArticles(title, status, page, size, principal));
     }
 
     @GetMapping("/tags")
+    @Operation(summary = "取得系統既有標籤清單")
     public ResponseEntity<List<String>> listTags() {
         return ResponseEntity.ok(service.listAllTags());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ArticleResponse> detail(@PathVariable Long id) {
-        return ResponseEntity.ok(service.findDetail(id));
+    @Operation(summary = "取得單篇文章詳情（依角色檢核可見權限）")
+    public ResponseEntity<ArticleResponse> detail(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(service.findDetail(id, principal));
     }
 
     @PostMapping
+    @Role(UserRole.USER)
+    @Operation(summary = "新增文章（僅限一般使用者）")
     public ResponseEntity<ArticleResponse> create(
             @Valid @RequestBody ArticleRequest body,
             @AuthenticationPrincipal CustomUserDetails principal) {
@@ -58,6 +67,8 @@ public class ArticleController {
     }
 
     @PutMapping("/{id}")
+    @Role(UserRole.USER)
+    @Operation(summary = "編輯自己的文章並記錄最後編輯時間（僅限一般使用者，不可編輯已下架文章）")
     public ResponseEntity<ArticleResponse> update(
             @PathVariable Long id,
             @Valid @RequestBody ArticleRequest body,
@@ -66,10 +77,19 @@ public class ArticleController {
     }
 
     @DeleteMapping("/{id}")
+    @Role(UserRole.USER)
+    @Operation(summary = "刪除自己的文章（僅限一般使用者）")
     public ResponseEntity<Void> delete(
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails principal) {
         service.removeArticle(id, principal);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/takedown")
+    @Role(UserRole.ADMIN)
+    @Operation(summary = "下架已發佈文章並記錄下架時間（僅限管理員）")
+    public ResponseEntity<ArticleResponse> takedown(@PathVariable Long id) {
+        return ResponseEntity.ok(service.takedownArticle(id));
     }
 }

@@ -29,6 +29,6 @@ public class CreateUserRequest {
     @Size(min = 6, max = 100, message = "密碼長度需介於 6 至 100 字元")
     private String password;
 
-    @NotNull(message = "請選擇帳號角色（ADMIN 或 EDITOR）")
+    @NotNull(message = "請選擇帳號角色（ADMIN 或 USER）")
     private UserRole role;
 }

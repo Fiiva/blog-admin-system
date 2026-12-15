@@ -54,17 +54,17 @@ export class LoginComponent {
       isAdmin: true,
     },
     {
-      label: '編輯者 1（林怡君）',
-      roleLabel: 'EDITOR',
-      email: 'editor1@blog.com',
-      password: 'Editor123!',
+      label: '一般使用者 1（林怡君）',
+      roleLabel: 'USER',
+      email: 'user1@blog.com',
+      password: 'User123!',
       isAdmin: false,
     },
     {
-      label: '編輯者 2（陳志豪）',
-      roleLabel: 'EDITOR',
-      email: 'editor2@blog.com',
-      password: 'Editor123!',
+      label: '一般使用者 2（陳志豪）',
+      roleLabel: 'USER',
+      email: 'user2@blog.com',
+      password: 'User123!',
       isAdmin: false,
     },
   ];
@@ -100,7 +100,7 @@ export class LoginComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (res) => {
-          const roleText = res.user.role === 'ADMIN' ? '管理員' : '編輯者';
+          const roleText = res.user.role === 'ADMIN' ? '管理員' : '一般使用者';
           this.notification.success(`歡迎回來，${res.user.name}（${roleText}）`);
           void this.router.navigate(['/articles']);
         },

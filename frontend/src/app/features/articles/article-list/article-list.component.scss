@@ -138,11 +138,43 @@
   min-width: 240px;
 }
 
-.article-title {
+.title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.title-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  font: inherit;
   font-weight: 600;
   color: #0f172a;
   font-size: 0.94rem;
   line-height: 1.4;
+  cursor: pointer;
+
+  &:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+}
+
+.edited-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  white-space: nowrap;
 }
 
 .tag-row {
@@ -159,6 +191,13 @@
   border: 1px solid #e2e8f0;
   padding: 1px 8px;
   border-radius: 6px;
+}
+
+.status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 .status-pill {
@@ -188,6 +227,22 @@
       background: #10b981;
     }
   }
+
+  &.takedown {
+    background: #fef2f2;
+    color: #b91c1c;
+
+    .status-dot {
+      background: #dc2626;
+    }
+  }
+}
+
+.takedown-time {
+  font-size: 0.74rem;
+  color: #b91c1c;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .author-cell {
@@ -219,6 +274,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.time-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.edited-subtime {
+  font-size: 0.75rem;
+  color: #b45309;
+  font-weight: 500;
+}
+
 .actions-header,
 .actions-cell {
   text-align: right;
@@ -231,24 +298,29 @@
   gap: 8px;
 }
 
-.edit-btn {
+.view-btn {
   border-color: #cbd5e1 !important;
-  color: #1e293b !important;
-  min-width: 78px !important;
+  color: #334155 !important;
+  min-width: 74px !important;
+}
+
+.takedown-btn {
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+  background-color: #fef2f2 !important;
+  min-width: 76px !important;
+}
+
+.edit-btn {
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+  min-width: 74px !important;
 }
 
 .delete-btn {
   border-color: #fecaca !important;
   color: #dc2626 !important;
-  min-width: 78px !important;
-}
-
-.readonly-label {
-  font-size: 0.8rem;
-  color: #94a3b8;
-  padding: 4px 10px;
-  background: #f8fafc;
-  border-radius: 6px;
+  min-width: 74px !important;
 }
 
 .state-box {

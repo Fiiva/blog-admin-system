@@ -44,4 +44,8 @@ export class ArticleService {
   deleteArticle(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
+
+  takedownArticle(id: number): Observable<Article> {
+    return this.http.patch<Article>(`${this.baseUrl}/${id}/takedown`, {});
+  }
 }

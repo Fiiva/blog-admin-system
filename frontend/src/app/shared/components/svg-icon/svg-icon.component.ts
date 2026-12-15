@@ -24,7 +24,8 @@ export type SvgIconName =
   | 'clock'
   | 'user'
   | 'lock'
-  | 'mail';
+  | 'mail'
+  | 'ban';
 
 @Component({
   selector: 'app-svg-icon',
@@ -166,6 +167,10 @@ export type SvgIconName =
         @case ('mail') {
           <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
           <polyline points="22,6 12,13 2,6" />
+        }
+        @case ('ban') {
+          <circle cx="12" cy="12" r="10" />
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
         }
       }
     </svg>

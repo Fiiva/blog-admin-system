@@ -35,7 +35,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    @Role({UserRole.ADMIN, UserRole.EDITOR})
+    @Role({UserRole.ADMIN, UserRole.USER})
     @SecurityRequirement(name = "BearerAuth")
     @Operation(summary = "取得目前登入者資料", description = "解析 JWT 並自 Caffeine Retouch 刷新 30 分鐘效期")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal CustomUserDetails principal) {
@@ -43,7 +43,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    @Role({UserRole.ADMIN, UserRole.EDITOR})
+    @Role({UserRole.ADMIN, UserRole.USER})
     @SecurityRequirement(name = "BearerAuth")
     @Operation(summary = "使用者登出", description = "移除 Caffeine 中對應的 Session Key 使 Token 立即失效")
     public ResponseEntity<Void> logout(@AuthenticationPrincipal CustomUserDetails principal) {

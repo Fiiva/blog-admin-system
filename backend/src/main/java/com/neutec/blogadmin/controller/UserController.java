@@ -39,7 +39,7 @@ public class UserController {
     }
 
     @PostMapping
-    @Operation(summary = "註冊新帳號（ADMIN / EDITOR）")
+    @Operation(summary = "註冊新帳號（ADMIN / USER）")
     public ResponseEntity<UserResponse> registerAccount(@Valid @RequestBody CreateUserRequest payload) {
         UserResponse created = accountService.createUser(payload);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);

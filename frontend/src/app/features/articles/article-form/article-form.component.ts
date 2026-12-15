@@ -25,7 +25,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
 import {
-  ArticleStatus,
+  EditableArticleStatus,
   PRESET_ARTICLE_TAGS,
 } from '../../../core/models/article.model';
 import { ArticleService } from '../../../core/services/article.service';
@@ -91,7 +91,7 @@ export class ArticleFormComponent implements OnInit {
     title: ['', [Validators.required, Validators.maxLength(200)]],
     content: ['', [Validators.required]],
     tags: this.fb.nonNullable.control<string[]>([]),
-    status: this.fb.nonNullable.control<ArticleStatus>('draft', [Validators.required]),
+    status: this.fb.nonNullable.control<EditableArticleStatus>('draft', [Validators.required]),
   });
 
   ngOnInit(): void {
@@ -128,8 +128,13 @@ export class ArticleFormComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (article) => {
-          if (!this.authService.canModifyArticle(article.authorId)) {
-            this.notification.error('權限不足：編輯者僅可編輯自己建立的文章');
+          if (article.status === 'takedown') {
+            this.notification.error('此文章已被管理員下架，無法編輯或重新上架');
+            void this.router.navigate(['/articles']);
+            return;
+          }
+          if (!this.authService.canEditArticle(article)) {
+            this.notification.error('權限不足：僅文章建立者可編輯此文章');
             void this.router.navigate(['/articles']);
             return;
           }
@@ -141,7 +146,7 @@ export class ArticleFormComponent implements OnInit {
             title: article.title,
             content: article.content,
             tags: uniqueTags,
-            status: article.status,
+            status: article.status as EditableArticleStatus,
           });
         },
         error: (err: unknown) => {

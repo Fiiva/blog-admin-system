@@ -75,10 +75,10 @@
 
           <span class="role-badge" [class.admin]="currentUser.role === 'ADMIN'">
             <app-svg-icon
-              [name]="currentUser.role === 'ADMIN' ? 'shield' : 'pen'"
+              [name]="currentUser.role === 'ADMIN' ? 'shield' : 'user'"
               [size]="14"
             />
-            <span>{{ currentUser.role === 'ADMIN' ? '管理員' : '編輯者' }}</span>
+            <span>{{ currentUser.role === 'ADMIN' ? '管理員' : '一般使用者' }}</span>
           </span>
 
           <button mat-stroked-button type="button" class="logout-btn" (click)="onLogout()">
