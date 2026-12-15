@@ -85,14 +85,16 @@ docker compose down
    npm start
    ```
 
-### 執行自動化測試
+### 執行自動化測試與覆蓋率報表
 
-後端整合測試：
+後端整合測試與 JaCoCo 覆蓋率報表（涵蓋全部 API 端點正向／反向測試）：
 
 ```bash
 cd backend
 mvn test
 ```
+
+執行完成後可開啟 `backend/target/site/jacoco/index.html` 檢視程式碼覆蓋率報表。
 
 前端單元測試（Vitest）：
 
