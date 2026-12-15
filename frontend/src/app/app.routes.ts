@@ -42,7 +42,7 @@ export const routes: Routes = [
           import('./features/articles/article-form/article-form.component').then(
             (m) => m.ArticleFormComponent
           ),
-        title: '新增文章 — Blog Admin System',
+        title: '撰寫文章 — Blog Admin System',
       },
       {
         path: 'articles/:id/edit',

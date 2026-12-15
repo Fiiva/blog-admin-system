@@ -6,7 +6,7 @@
     </a>
 
     <div class="header-meta">
-      <span class="mode-badge">{{ isEditMode() ? '編輯文章' : '撰寫新文章' }}</span>
+      <span class="mode-badge">{{ isEditMode() ? '編輯文章' : '撰寫文章' }}</span>
       @if (isEditMode()) {
         <span class="edit-note">儲存變更後將自動更新最後編輯時間並於頁面標示「已編輯」</span>
       }
@@ -163,7 +163,7 @@
               <span>儲存中...</span>
             } @else {
               <app-svg-icon name="check" [size]="16" />
-              <span>{{ isEditMode() ? '儲存變更' : '發佈／建立文章' }}</span>
+              <span>{{ isEditMode() ? '儲存變更' : '建立文章' }}</span>
             }
           </button>
         </div>
