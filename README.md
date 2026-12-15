@@ -93,7 +93,7 @@ docker compose down
 | `POST` | `/api/auth/logout` | `ADMIN`, `USER` | 立即清除 Caffeine 內對應的 Session Key |
 | `GET` | `/api/users` | `ADMIN` | 查詢所有系統帳號 |
 | `POST` | `/api/users` | `ADMIN` | 新增管理員或一般使用者帳號（統一 BCrypt 加密） |
-| `GET` | `/api/articles` | `ADMIN`, `USER` | 分頁查詢文章（自動依角色過濾可見範圍，支援 `title` 搜尋、`status` 篩選） |
+| `GET` | `/api/articles` | `ADMIN`, `USER` | 文章列表分頁查詢（一般使用者僅見所有已發佈文章；管理員可見已發佈與已下架文章） |
 | `GET` | `/api/articles/mine` | `USER` | 分頁查詢目前登入者自己建立的全部文章（含已發佈、草稿、已下架） |
 | `GET` | `/api/articles/mine/summary` | `USER` | 取得目前登入者個人文章各狀態筆數統計摘要 |
 | `GET` | `/api/articles/tags` | `ADMIN`, `USER` | 取得資料庫內所有既有不重複標籤清單（供前端自動補全建議） |

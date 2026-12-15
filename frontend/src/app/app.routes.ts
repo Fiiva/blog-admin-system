@@ -24,7 +24,7 @@ export const routes: Routes = [
           import('./features/articles/article-list/article-list.component').then(
             (m) => m.ArticleListComponent
           ),
-        title: '文章管理 — Blog Admin System',
+        title: '文章列表 — Blog Admin System',
       },
       {
         path: 'my-articles',

@@ -302,20 +302,7 @@
 }
 
 .author-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   color: var(--ink-secondary);
-}
-
-.own-marker {
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 0 6px;
-  border-radius: 999px;
-  background-color: var(--bg-subtle);
-  color: var(--ink-primary);
-  border: 1px solid var(--border-hairline);
 }
 
 .edited-meta {

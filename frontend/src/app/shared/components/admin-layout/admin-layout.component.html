@@ -21,7 +21,7 @@
             routerLinkActive="active"
             (click)="closeMobileMenu()"
           >
-            文章管理
+            文章列表
           </a>
 
           @if (isUser()) {
@@ -90,7 +90,7 @@
           (click)="closeMobileMenu()"
         >
           <app-svg-icon name="article" [size]="16" />
-          <span>文章管理</span>
+          <span>文章列表</span>
         </a>
 
         @if (isUser()) {

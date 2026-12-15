@@ -100,6 +100,12 @@ class BlogAdminIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
                 .andExpect(status().isForbidden());
 
+        // USER calling /api/articles (文章列表) only sees PUBLISHED articles from all users (18 seeded)
+        mockMvc.perform(get("/api/articles")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(18));
+
         // 5. ADMIN CANNOT create, edit, or delete articles (@Role(USER))
         ArticleRequest sampleReq = ArticleRequest.builder()
                 .title("管理員不應可建立")

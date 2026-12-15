@@ -63,9 +63,8 @@ public class ArticleService {
             if (principal.getRole() == UserRole.ADMIN) {
                 predicates.add(root.get("status").in(ArticleStatus.PUBLISHED, ArticleStatus.TAKEDOWN));
             } else {
-                Predicate isPublished = cb.equal(root.get("status"), ArticleStatus.PUBLISHED);
-                Predicate isOwnArticle = cb.equal(root.get("author").get("id"), principal.getId());
-                predicates.add(cb.or(isPublished, isOwnArticle));
+                // 一般使用者於「文章列表」僅查看所有使用者已發佈的文章；草稿與已下架集中於「我的文章」(/api/articles/mine)
+                predicates.add(cb.equal(root.get("status"), ArticleStatus.PUBLISHED));
             }
 
             if (!titleFilter.isEmpty()) {

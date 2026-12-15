@@ -1,12 +1,12 @@
 <section class="editorial-page">
   <header class="page-header">
     <div class="header-copy">
-      <h1>文章管理</h1>
+      <h1>文章列表</h1>
       <p class="page-subtitle">
         @if (isAdmin()) {
           檢視全站已發佈與已下架文章，必要時可執行下架審核
         } @else {
-          管理您的個人文章，並瀏覽其他作者已發佈的作品
+          瀏覽全站所有使用者已發佈的文章
         }
       </p>
     </div>
@@ -42,20 +42,22 @@
     </div>
 
     <div class="filter-right">
-      <div class="status-pills" role="tablist" aria-label="文章狀態篩選">
-        @for (opt of statusOptions(); track opt.value) {
-          <button
-            type="button"
-            role="tab"
-            class="status-tab"
-            [class.active]="statusFilter() === opt.value"
-            [attr.aria-selected]="statusFilter() === opt.value"
-            (click)="onStatusChange(opt.value)"
-          >
-            {{ opt.label }}
-          </button>
-        }
-      </div>
+      @if (isAdmin()) {
+        <div class="status-pills" role="tablist" aria-label="文章狀態篩選">
+          @for (opt of statusOptions; track opt.value) {
+            <button
+              type="button"
+              role="tab"
+              class="status-tab"
+              [class.active]="statusFilter() === opt.value"
+              [attr.aria-selected]="statusFilter() === opt.value"
+              (click)="onStatusChange(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          }
+        </div>
+      }
 
       <span class="total-count">共 {{ totalElements() }} 篇</span>
     </div>
@@ -157,12 +159,7 @@
                 }
 
                 <span class="meta-sep">·</span>
-                <span class="author-meta">
-                  {{ row.authorName }}
-                  @if (isOwnArticle(row)) {
-                    <span class="own-marker">我的</span>
-                  }
-                </span>
+                <span class="author-meta">{{ row.authorName }}</span>
 
                 <span class="meta-sep">·</span>
                 <span class="date-meta">{{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
@@ -208,35 +205,6 @@
                   } @else {
                     <app-svg-icon name="ban" [size]="15" />
                     <span>下架</span>
-                  }
-                </button>
-              }
-
-              @if (canEdit(row)) {
-                <button
-                  type="button"
-                  class="ghost-action"
-                  [disabled]="busyArticleId() === row.id"
-                  (click)="editArticle(row)"
-                >
-                  <app-svg-icon name="edit" [size]="15" />
-                  <span>編輯</span>
-                </button>
-              }
-
-              @if (canDelete(row)) {
-                <button
-                  type="button"
-                  class="ghost-action danger"
-                  [disabled]="busyArticleId() === row.id"
-                  (click)="confirmDelete(row)"
-                >
-                  @if (busyArticleId() === row.id) {
-                    <mat-spinner diameter="14" />
-                    <span>刪除中</span>
-                  } @else {
-                    <app-svg-icon name="trash" [size]="15" />
-                    <span>刪除</span>
                   }
                 </button>
               }
