@@ -197,6 +197,29 @@ class BlogAdminIntegrationTest {
                 .andExpect(jsonPath("$.takedownAt").isNotEmpty());
 
         // 9. After takedown: USER2 cannot see it (403), ADMIN & USER1 CAN view it, USER1 cannot edit/republish (403), USER1 CAN delete (204)
+        // Also verify /api/articles/mine and /api/articles/mine/summary for USER1 vs ADMIN (403)
+        mockMvc.perform(get("/api/articles/mine")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/articles/mine/summary")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/articles/mine/summary")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(14))
+                .andExpect(jsonPath("$.published").value(10))
+                .andExpect(jsonPath("$.draft").value(2))
+                .andExpect(jsonPath("$.takedown").value(2));
+
+        mockMvc.perform(get("/api/articles/mine")
+                        .param("status", "takedown")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+
         mockMvc.perform(get("/api/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token))
                 .andExpect(status().isForbidden());

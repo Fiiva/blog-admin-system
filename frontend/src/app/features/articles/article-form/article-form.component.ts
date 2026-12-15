@@ -64,6 +64,9 @@ export class ArticleFormComponent implements OnInit {
 
   readonly articleId = signal<number | null>(null);
   readonly isEditMode = computed(() => this.articleId() !== null);
+  readonly fromMine = signal(false);
+  readonly returnUrl = computed(() => (this.fromMine() ? '/my-articles' : '/articles'));
+  readonly backLabel = computed(() => (this.fromMine() ? '返回我的文章' : '返回文章列表'));
 
   readonly loading = signal(false);
   readonly submitting = signal(false);
@@ -93,6 +96,7 @@ export class ArticleFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.fromMine.set(this.route.snapshot.queryParamMap.get('from') === 'mine');
     this.loadAvailableTags();
 
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -219,7 +223,7 @@ export class ArticleFormComponent implements OnInit {
     request$.pipe(finalize(() => this.submitting.set(false))).subscribe({
       next: () => {
         this.notification.success(id !== null ? '文章已成功更新' : '文章已成功建立');
-        void this.router.navigate(['/articles']);
+        void this.router.navigate([this.returnUrl()]);
       },
       error: (err: unknown) => {
         if (err instanceof HttpErrorResponse) {

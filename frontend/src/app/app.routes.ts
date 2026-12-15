@@ -27,6 +27,15 @@ export const routes: Routes = [
         title: '文章管理 — Blog Admin System',
       },
       {
+        path: 'my-articles',
+        canActivate: [userGuard],
+        loadComponent: () =>
+          import('./features/articles/my-articles/my-articles.component').then(
+            (m) => m.MyArticlesComponent
+          ),
+        title: '我的文章 — Blog Admin System',
+      },
+      {
         path: 'articles/new',
         canActivate: [userGuard],
         loadComponent: () =>

@@ -2,6 +2,7 @@ package com.neutec.blogadmin.service;
 
 import com.neutec.blogadmin.dto.request.ArticleRequest;
 import com.neutec.blogadmin.dto.response.ArticleResponse;
+import com.neutec.blogadmin.dto.response.MyArticleSummaryResponse;
 import com.neutec.blogadmin.dto.response.PageResponse;
 import com.neutec.blogadmin.entity.Article;
 import com.neutec.blogadmin.entity.ArticleStatus;
@@ -83,6 +84,55 @@ public class ArticleService {
     }
 
     @Transactional(readOnly = true)
+    public PageResponse<ArticleResponse> searchMyArticles(
+            String keyword,
+            String statusText,
+            int page,
+            int size,
+            CustomUserDetails principal) {
+
+        int clampedPage = Math.max(page, 0);
+        int clampedSize = Math.min(Math.max(size, 1), 50);
+        Pageable pageable = PageRequest.of(
+                clampedPage,
+                clampedSize,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+
+        String titleFilter = (keyword == null) ? "" : keyword.trim();
+        ArticleStatus statusFilter = (statusText == null || statusText.isBlank())
+                ? null
+                : ArticleStatus.fromValue(statusText);
+
+        Specification<Article> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("author").get("id"), principal.getId()));
+
+            if (!titleFilter.isEmpty()) {
+                predicates.add(cb.like(cb.lower(root.get("title")), "%" + titleFilter.toLowerCase() + "%"));
+            }
+            if (statusFilter != null) {
+                predicates.add(cb.equal(root.get("status"), statusFilter));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Article> queryPage = articleRepository.findAll(spec, pageable);
+        return PageResponse.from(queryPage, ArticleResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public MyArticleSummaryResponse getMySummary(CustomUserDetails principal) {
+        Long authorId = principal.getId();
+        return MyArticleSummaryResponse.builder()
+                .total(articleRepository.countByAuthorId(authorId))
+                .published(articleRepository.countByAuthorIdAndStatus(authorId, ArticleStatus.PUBLISHED))
+                .draft(articleRepository.countByAuthorIdAndStatus(authorId, ArticleStatus.DRAFT))
+                .takedown(articleRepository.countByAuthorIdAndStatus(authorId, ArticleStatus.TAKEDOWN))
+                .build();
+    }
+
+    @Transactional(readOnly = true)
     public ArticleResponse findDetail(Long articleId, CustomUserDetails principal) {
         Article entity = requireArticle(articleId);
         verifyViewPermission(entity, principal);
@@ -102,6 +152,9 @@ public class ArticleService {
 
         User author = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("找不到當前登入者資料"));
+        if (author.getRole() == UserRole.ADMIN) {
+            throw new ForbiddenOperationException("管理員不可建立文章");
+        }
 
         Article entity = Article.builder()
                 .title(req.getTitle().trim())

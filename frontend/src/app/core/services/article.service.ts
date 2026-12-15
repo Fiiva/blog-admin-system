@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../models/api.model';
-import { Article, ArticleQuery, ArticleRequest } from '../models/article.model';
+import { Article, ArticleQuery, ArticleRequest, MyArticleSummary } from '../models/article.model';
 
 @Injectable({ providedIn: 'root' })
 export class ArticleService {
@@ -23,6 +23,25 @@ export class ArticleService {
     }
 
     return this.http.get<PageResponse<Article>>(this.baseUrl, { params });
+  }
+
+  getMyArticles(query: ArticleQuery): Observable<PageResponse<Article>> {
+    let params = new HttpParams()
+      .set('page', String(query.page))
+      .set('size', String(query.size));
+
+    if (query.title && query.title.trim().length > 0) {
+      params = params.set('title', query.title.trim());
+    }
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+
+    return this.http.get<PageResponse<Article>>(`${this.baseUrl}/mine`, { params });
+  }
+
+  getMySummary(): Observable<MyArticleSummary> {
+    return this.http.get<MyArticleSummary>(`${this.baseUrl}/mine/summary`);
   }
 
   getArticleById(id: number): Observable<Article> {

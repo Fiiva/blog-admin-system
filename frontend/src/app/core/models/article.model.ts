@@ -31,6 +31,13 @@ export interface ArticleQuery {
   size: number;
 }
 
+export interface MyArticleSummary {
+  total: number;
+  published: number;
+  draft: number;
+  takedown: number;
+}
+
 export const PRESET_ARTICLE_TAGS: readonly string[] = [
   'Angular',
   'Spring Boot',

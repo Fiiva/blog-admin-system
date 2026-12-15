@@ -1,0 +1,275 @@
+<section class="editorial-page">
+  <header class="page-header">
+    <div>
+      <h1>我的文章</h1>
+      <p class="page-subtitle">快速檢視與管理您建立的全部已發佈、草稿與已下架文章</p>
+    </div>
+
+    <a
+      routerLink="/articles/new"
+      [queryParams]="{ from: 'mine' }"
+      class="primary-cta"
+    >
+      <app-svg-icon name="plus" [size]="16" />
+      <span>撰寫文章</span>
+    </a>
+  </header>
+
+  <div class="metrics-strip" role="tablist" aria-label="依狀態快速篩選我的文章">
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="statusFilter() === ''"
+      [attr.aria-selected]="statusFilter() === ''"
+      (click)="selectStatus('')"
+    >
+      <span class="metric-label">全部文章</span>
+      <span class="metric-value">{{ summary().total }}</span>
+    </button>
+
+    <span class="metric-divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="statusFilter() === 'published'"
+      [attr.aria-selected]="statusFilter() === 'published'"
+      (click)="selectStatus('published')"
+    >
+      <span class="metric-label">
+        <span class="dot published"></span>
+        <span>已發佈</span>
+      </span>
+      <span class="metric-value">{{ summary().published }}</span>
+    </button>
+
+    <span class="metric-divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="statusFilter() === 'draft'"
+      [attr.aria-selected]="statusFilter() === 'draft'"
+      (click)="selectStatus('draft')"
+    >
+      <span class="metric-label">
+        <span class="dot draft"></span>
+        <span>草稿</span>
+      </span>
+      <span class="metric-value">{{ summary().draft }}</span>
+    </button>
+
+    <span class="metric-divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="statusFilter() === 'takedown'"
+      [attr.aria-selected]="statusFilter() === 'takedown'"
+      (click)="selectStatus('takedown')"
+    >
+      <span class="metric-label">
+        <span class="dot takedown"></span>
+        <span>已下架</span>
+      </span>
+      <span class="metric-value">{{ summary().takedown }}</span>
+    </button>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-box">
+      <app-svg-icon name="search" [size]="16" class="search-icon" />
+      <input
+        type="text"
+        class="search-input"
+        [formControl]="searchControl"
+        placeholder="搜尋我的文章標題..."
+        aria-label="搜尋我的文章標題"
+      />
+      @if (searchControl.value) {
+        <button
+          type="button"
+          class="clear-input-btn"
+          aria-label="清除搜尋文字"
+          (click)="clearSearch()"
+        >
+          <app-svg-icon name="close" [size]="14" />
+        </button>
+      }
+    </div>
+
+    <span class="total-count">顯示 {{ totalElements() }} 篇</span>
+  </div>
+
+  <div class="editorial-sheet">
+    @if (loading() && initialized()) {
+      <mat-progress-bar mode="indeterminate" class="sheet-progress" />
+    }
+
+    @if (!initialized() && loading()) {
+      <div class="state-box">
+        <mat-spinner diameter="32" />
+        <p class="state-title">載入我的文章中...</p>
+      </div>
+    } @else if (errorMessage(); as error) {
+      <div class="state-box" role="alert">
+        <div class="state-icon error">
+          <app-svg-icon name="alert" [size]="24" />
+        </div>
+        <p class="state-title">無法載入我的文章</p>
+        <p class="state-desc">{{ error }}</p>
+        <button type="button" class="retry-btn" (click)="loadMyArticles()">
+          <app-svg-icon name="refresh" [size]="15" />
+          <span>重新載入</span>
+        </button>
+      </div>
+    } @else if (articles().length === 0) {
+      <div class="state-box">
+        <div class="state-icon">
+          <app-svg-icon [name]="hasActiveFilters() ? 'empty-search' : 'empty-doc'" [size]="26" />
+        </div>
+        @if (hasActiveFilters()) {
+          <p class="state-title">此條件下沒有您的文章</p>
+          <p class="state-desc">試著切換上方狀態分類或清除搜尋關鍵字</p>
+          <button type="button" class="secondary-btn" (click)="resetAllFilters()">
+            顯示全部我的文章
+          </button>
+        } @else {
+          <p class="state-title">您尚未建立任何文章</p>
+          <p class="state-desc">立即開始撰寫您的第一篇文章吧</p>
+          <a
+            routerLink="/articles/new"
+            [queryParams]="{ from: 'mine' }"
+            class="primary-cta"
+          >
+            <app-svg-icon name="plus" [size]="15" />
+            <span>撰寫第一篇文章</span>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="editorial-list" role="list">
+        @for (row of articles(); track row.id) {
+          <article class="article-row" role="listitem">
+            <div class="row-main">
+              <div class="row-title-line">
+                <button type="button" class="article-title-btn" (click)="viewArticle(row)">
+                  {{ row.title }}
+                </button>
+                @if (row.edited && row.lastEditedAt) {
+                  <span
+                    class="edited-tag"
+                    [attr.title]="'最後編輯時間：' + (row.lastEditedAt | date: 'yyyy/MM/dd HH:mm')"
+                  >
+                    已編輯
+                  </span>
+                }
+              </div>
+
+              <div class="row-meta">
+                <span
+                  class="status-indicator"
+                  [class.published]="row.status === 'published'"
+                  [class.takedown]="row.status === 'takedown'"
+                >
+                  <span class="status-dot"></span>
+                  <span>
+                    @switch (row.status) {
+                      @case ('published') {
+                        已發佈
+                      }
+                      @case ('takedown') {
+                        已下架
+                      }
+                      @default {
+                        草稿
+                      }
+                    }
+                  </span>
+                </span>
+
+                @if (row.status === 'takedown' && row.takedownAt) {
+                  <span class="meta-sep">·</span>
+                  <span class="takedown-meta">
+                    下架於 {{ row.takedownAt | date: 'yyyy/MM/dd HH:mm' }}
+                  </span>
+                }
+
+                <span class="meta-sep">·</span>
+                <span>建立於 {{ row.createdAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+
+                @if (row.edited && row.lastEditedAt) {
+                  <span class="meta-sep">·</span>
+                  <span class="edited-meta">
+                    編輯於 {{ row.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}
+                  </span>
+                }
+              </div>
+
+              @if (row.tags.length > 0) {
+                <div class="row-tags">
+                  @for (tag of row.tags; track tag) {
+                    <span class="tag-pill">{{ tag }}</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="row-actions">
+              <button
+                type="button"
+                class="ghost-action"
+                [disabled]="busyArticleId() === row.id"
+                (click)="viewArticle(row)"
+              >
+                <app-svg-icon name="eye" [size]="15" />
+                <span>檢視</span>
+              </button>
+
+              @if (row.status !== 'takedown') {
+                <button
+                  type="button"
+                  class="ghost-action"
+                  [disabled]="busyArticleId() === row.id"
+                  (click)="editArticle(row)"
+                >
+                  <app-svg-icon name="edit" [size]="15" />
+                  <span>編輯</span>
+                </button>
+              }
+
+              <button
+                type="button"
+                class="ghost-action danger"
+                [disabled]="busyArticleId() === row.id"
+                (click)="confirmDelete(row)"
+              >
+                @if (busyArticleId() === row.id) {
+                  <mat-spinner diameter="14" />
+                  <span>刪除中</span>
+                } @else {
+                  <app-svg-icon name="trash" [size]="15" />
+                  <span>刪除</span>
+                }
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 20]"
+        [disabled]="loading()"
+        showFirstLastButtons
+        (page)="onPageChange($event)"
+      />
+    }
+  </div>
+</section>

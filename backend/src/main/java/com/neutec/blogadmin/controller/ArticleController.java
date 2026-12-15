@@ -2,6 +2,7 @@ package com.neutec.blogadmin.controller;
 
 import com.neutec.blogadmin.dto.request.ArticleRequest;
 import com.neutec.blogadmin.dto.response.ArticleResponse;
+import com.neutec.blogadmin.dto.response.MyArticleSummaryResponse;
 import com.neutec.blogadmin.dto.response.PageResponse;
 import com.neutec.blogadmin.entity.UserRole;
 import com.neutec.blogadmin.security.CustomUserDetails;
@@ -46,6 +47,26 @@ public class ArticleController {
     @Operation(summary = "取得系統既有標籤清單")
     public ResponseEntity<List<String>> listTags() {
         return ResponseEntity.ok(service.listAllTags());
+    }
+
+    @GetMapping("/mine")
+    @Role(UserRole.USER)
+    @Operation(summary = "分頁查詢我的文章（含已發佈、草稿、已下架，僅限一般使用者）")
+    public ResponseEntity<PageResponse<ArticleResponse>> listMine(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(service.searchMyArticles(title, status, page, size, principal));
+    }
+
+    @GetMapping("/mine/summary")
+    @Role(UserRole.USER)
+    @Operation(summary = "取得我的文章各狀態統計摘要（僅限一般使用者）")
+    public ResponseEntity<MyArticleSummaryResponse> mySummary(
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(service.getMySummary(principal));
     }
 
     @GetMapping("/{id}")

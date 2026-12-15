@@ -19,6 +19,7 @@ export class AdminLayoutComponent {
   readonly mobileMenuOpen = signal(false);
   readonly user = this.authService.currentUser;
   readonly isAdmin = this.authService.isAdmin;
+  readonly isUser = this.authService.isUser;
 
   toggleMobileMenu(): void {
     this.mobileMenuOpen.update((v) => !v);

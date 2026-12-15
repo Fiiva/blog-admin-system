@@ -24,6 +24,17 @@
             文章管理
           </a>
 
+          @if (isUser()) {
+            <a
+              class="tab-link"
+              routerLink="/my-articles"
+              routerLinkActive="active"
+              (click)="closeMobileMenu()"
+            >
+              我的文章
+            </a>
+          }
+
           @if (isAdmin()) {
             <a
               class="tab-link"
@@ -81,6 +92,18 @@
           <app-svg-icon name="article" [size]="16" />
           <span>文章管理</span>
         </a>
+
+        @if (isUser()) {
+          <a
+            class="mobile-link"
+            routerLink="/my-articles"
+            routerLinkActive="active"
+            (click)="closeMobileMenu()"
+          >
+            <app-svg-icon name="pen" [size]="16" />
+            <span>我的文章</span>
+          </a>
+        }
 
         @if (isAdmin()) {
           <a

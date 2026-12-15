@@ -1,6 +1,7 @@
 package com.neutec.blogadmin.repository;
 
 import com.neutec.blogadmin.entity.Article;
+import com.neutec.blogadmin.entity.ArticleStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -24,4 +25,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
     @Query("SELECT DISTINCT t FROM Article a JOIN a.tags t ORDER BY t ASC")
     List<String> findAllDistinctTags();
+
+    long countByAuthorId(Long authorId);
+
+    long countByAuthorIdAndStatus(Long authorId, ArticleStatus status);
 }

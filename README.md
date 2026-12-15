@@ -94,6 +94,8 @@ docker compose down
 | `GET` | `/api/users` | `ADMIN` | 查詢所有系統帳號 |
 | `POST` | `/api/users` | `ADMIN` | 新增管理員或一般使用者帳號（統一 BCrypt 加密） |
 | `GET` | `/api/articles` | `ADMIN`, `USER` | 分頁查詢文章（自動依角色過濾可見範圍，支援 `title` 搜尋、`status` 篩選） |
+| `GET` | `/api/articles/mine` | `USER` | 分頁查詢目前登入者自己建立的全部文章（含已發佈、草稿、已下架） |
+| `GET` | `/api/articles/mine/summary` | `USER` | 取得目前登入者個人文章各狀態筆數統計摘要 |
 | `GET` | `/api/articles/tags` | `ADMIN`, `USER` | 取得資料庫內所有既有不重複標籤清單（供前端自動補全建議） |
 | `GET` | `/api/articles/{id}` | `ADMIN`, `USER` | 取得單篇文章詳情（檢核可見權限） |
 | `POST` | `/api/articles` | `USER` | 新增文章（僅限一般使用者，狀態為 `draft` 或 `published`） |

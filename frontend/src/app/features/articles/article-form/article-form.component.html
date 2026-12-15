@@ -1,8 +1,8 @@
 <section class="writing-page">
   <header class="writing-header">
-    <a routerLink="/articles" class="back-link">
+    <a [routerLink]="returnUrl()" class="back-link">
       <app-svg-icon name="arrow-left" [size]="15" />
-      <span>返回文章列表</span>
+      <span>{{ backLabel() }}</span>
     </a>
 
     <div class="header-meta">
@@ -150,7 +150,7 @@
         </div>
 
         <div class="form-actions">
-          <a routerLink="/articles" class="secondary-btn" [class.disabled-link]="submitting()">
+          <a [routerLink]="returnUrl()" class="secondary-btn" [class.disabled-link]="submitting()">
             取消
           </a>
           <button
