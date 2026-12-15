@@ -93,18 +93,14 @@
   width: 100%;
 }
 
-.preset-tags-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 6px 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+.custom-tags-field {
+  margin-top: 2px;
 }
 
-.custom-tags-field {
-  margin-top: 6px;
+.tag-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .status-radio-group {

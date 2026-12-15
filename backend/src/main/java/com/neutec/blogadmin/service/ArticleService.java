@@ -65,6 +65,11 @@ public class ArticleService {
         return ArticleResponse.from(requireArticle(articleId));
     }
 
+    @Transactional(readOnly = true)
+    public List<String> listAllTags() {
+        return articleRepository.findAllDistinctTags();
+    }
+
     @Transactional
     public ArticleResponse createArticle(ArticleRequest req, CustomUserDetails principal) {
         User author = userRepository.findById(principal.getId())

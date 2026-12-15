@@ -29,6 +29,10 @@ export class ArticleService {
     return this.http.get<Article>(`${this.baseUrl}/${id}`);
   }
 
+  getAvailableTags(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.baseUrl}/tags`);
+  }
+
   createArticle(payload: ArticleRequest): Observable<Article> {
     return this.http.post<Article>(this.baseUrl, payload);
   }

@@ -88,25 +88,14 @@
 
         <div class="form-section">
           <div class="section-header">
-            <label class="section-label">標籤（複選）</label>
+            <label class="section-label" for="article-tags-input">標籤（複選）</label>
             <span class="section-hint">已選取 {{ selectedTags().length }} 個標籤</span>
           </div>
 
-          <div class="preset-tags-grid">
-            @for (tag of presetTags; track tag) {
-              <mat-checkbox
-                [checked]="isPresetSelected(tag)"
-                (change)="togglePresetTag(tag, $event.checked)"
-              >
-                {{ tag }}
-              </mat-checkbox>
-            }
-          </div>
-
           <mat-form-field appearance="outline" class="full-width custom-tags-field">
-            <mat-label>自訂標籤（輸入後按 Enter 或逗號新增）</mat-label>
-            <mat-chip-grid #chipGrid aria-label="自訂標籤">
-              @for (tag of customTags(); track tag) {
+            <mat-label>輸入關鍵字搜尋現有標籤，或按 Enter 新增標籤</mat-label>
+            <mat-chip-grid #chipGrid aria-label="文章標籤">
+              @for (tag of selectedTags(); track tag) {
                 <mat-chip-row (removed)="removeTag(tag)">
                   {{ tag }}
                   <button matChipRemove [attr.aria-label]="'移除標籤 ' + tag" type="button">
@@ -115,13 +104,31 @@
                 </mat-chip-row>
               }
               <input
-                placeholder="例如：GraphQL、Kubernetes..."
+                #tagInput
+                id="article-tags-input"
+                type="text"
+                placeholder="例如：Angular、Spring Boot、Kubernetes..."
+                [matAutocomplete]="tagAuto"
                 [matChipInputFor]="chipGrid"
                 [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                [matChipInputAddOnBlur]="true"
-                (matChipInputTokenEnd)="addCustomTag($event)"
+                [matChipInputAddOnBlur]="false"
+                (input)="onTagInput(tagInput.value)"
+                (matChipInputTokenEnd)="addTagFromInput($event, tagInput)"
               />
             </mat-chip-grid>
+            <mat-autocomplete
+              #tagAuto="matAutocomplete"
+              (optionSelected)="selectSuggestedTag($event, tagInput)"
+            >
+              @for (tag of filteredTagSuggestions(); track tag) {
+                <mat-option [value]="tag">
+                  <span class="tag-option">
+                    <app-svg-icon name="tag" [size]="14" />
+                    <span>{{ tag }}</span>
+                  </span>
+                </mat-option>
+              }
+            </mat-autocomplete>
           </mat-form-field>
         </div>
 

@@ -15,6 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/articles")
 @Role({UserRole.ADMIN, UserRole.EDITOR})
@@ -35,6 +37,11 @@ public class ArticleController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(service.searchArticles(title, status, page, size));
+    }
+
+    @GetMapping("/tags")
+    public ResponseEntity<List<String>> listTags() {
+        return ResponseEntity.ok(service.listAllTags());
     }
 
     @GetMapping("/{id}")

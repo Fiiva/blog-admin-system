@@ -1,4 +1,4 @@
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
+import { ENTER } from '@angular/cdk/keycodes';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -7,17 +7,22 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+  MatAutocompleteTrigger,
+} from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
 import {
   ArticleStatus,
@@ -34,10 +39,10 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatCheckboxModule,
     MatChipsModule,
     MatRadioModule,
     MatProgressSpinnerModule,
@@ -55,8 +60,9 @@ export class ArticleFormComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
 
-  readonly presetTags = PRESET_ARTICLE_TAGS;
-  readonly separatorKeysCodes: readonly number[] = [ENTER, COMMA];
+  private readonly autocompleteTrigger = viewChild(MatAutocompleteTrigger);
+
+  readonly separatorKeysCodes: readonly number[] = [ENTER];
 
   readonly articleId = signal<number | null>(null);
   readonly isEditMode = computed(() => this.articleId() !== null);
@@ -65,11 +71,21 @@ export class ArticleFormComponent implements OnInit {
   readonly submitting = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly submitError = signal<string | null>(null);
-  readonly selectedTags = signal<string[]>([]);
 
-  readonly customTags = computed(() =>
-    this.selectedTags().filter((tag) => !this.presetTags.includes(tag))
-  );
+  readonly availableTags = signal<string[]>([...PRESET_ARTICLE_TAGS]);
+  readonly selectedTags = signal<string[]>([]);
+  readonly tagInputText = signal('');
+
+  readonly filteredTagSuggestions = computed(() => {
+    const query = this.tagInputText().trim().toLowerCase();
+    if (!query) {
+      return [];
+    }
+    const selectedLower = new Set(this.selectedTags().map((t) => t.toLowerCase()));
+    return this.availableTags().filter(
+      (tag) => !selectedLower.has(tag.toLowerCase()) && tag.toLowerCase().includes(query)
+    );
+  });
 
   readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -79,6 +95,8 @@ export class ArticleFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadAvailableTags();
+
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       const parsedId = Number(idParam);
@@ -90,6 +108,15 @@ export class ArticleFormComponent implements OnInit {
       this.articleId.set(parsedId);
       this.loadArticle(parsedId);
     }
+  }
+
+  private loadAvailableTags(): void {
+    this.articleService
+      .getAvailableTags()
+      .pipe(catchError(() => of([] as string[])))
+      .subscribe((dbTags) => {
+        this.mergeAvailableTags(dbTags);
+      });
   }
 
   loadArticle(id: number): void {
@@ -108,6 +135,7 @@ export class ArticleFormComponent implements OnInit {
           }
 
           const uniqueTags = Array.from(new Set(article.tags));
+          this.mergeAvailableTags(uniqueTags);
           this.selectedTags.set(uniqueTags);
           this.form.setValue({
             title: article.title,
@@ -127,29 +155,35 @@ export class ArticleFormComponent implements OnInit {
       });
   }
 
-  isPresetSelected(tag: string): boolean {
-    return this.selectedTags().includes(tag);
+  onTagInput(value: string): void {
+    this.tagInputText.set(value);
   }
 
-  togglePresetTag(tag: string, checked: boolean): void {
-    const current = this.selectedTags();
-    const updated = checked
-      ? Array.from(new Set([...current, tag]))
-      : current.filter((item) => item !== tag);
-    this.syncTags(updated);
-  }
-
-  addCustomTag(event: MatChipInputEvent): void {
-    const value = (event.value || '').trim();
-    if (value) {
-      if (value.length > 50) {
-        this.notification.error('單一標籤長度不可超過 50 字元');
-      } else {
-        const updated = Array.from(new Set([...this.selectedTags(), value]));
-        this.syncTags(updated);
-      }
+  addTagFromInput(event: MatChipInputEvent, inputEl: HTMLInputElement): void {
+    if (this.autocompleteTrigger()?.activeOption) {
+      return;
     }
-    event.chipInput?.clear();
+
+    const raw = (event.value || '').trim();
+    if (raw) {
+      this.appendTag(raw);
+    }
+
+    event.chipInput.clear();
+    inputEl.value = '';
+    this.tagInputText.set('');
+    this.autocompleteTrigger()?.closePanel();
+  }
+
+  selectSuggestedTag(event: MatAutocompleteSelectedEvent, inputEl: HTMLInputElement): void {
+    const selected = String(event.option.value || '').trim();
+    if (selected) {
+      this.appendTag(selected);
+    }
+
+    inputEl.value = '';
+    this.tagInputText.set('');
+    event.option.deselect();
   }
 
   removeTag(tag: string): void {
@@ -193,6 +227,42 @@ export class ArticleFormComponent implements OnInit {
         }
       },
     });
+  }
+
+  private appendTag(rawTag: string): void {
+    if (rawTag.length > 50) {
+      this.notification.error('單一標籤長度不可超過 50 字元');
+      return;
+    }
+
+    const existingMatch = this.availableTags().find(
+      (tag) => tag.toLowerCase() === rawTag.toLowerCase()
+    );
+    const canonical = existingMatch ?? rawTag;
+
+    const alreadySelected = this.selectedTags().some(
+      (tag) => tag.toLowerCase() === canonical.toLowerCase()
+    );
+    if (!alreadySelected) {
+      this.syncTags([...this.selectedTags(), canonical]);
+    }
+    if (!existingMatch) {
+      this.mergeAvailableTags([canonical]);
+    }
+  }
+
+  private mergeAvailableTags(incoming: readonly string[]): void {
+    const map = new Map<string, string>();
+    for (const tag of this.availableTags()) {
+      map.set(tag.toLowerCase(), tag);
+    }
+    for (const tag of incoming) {
+      const cleaned = tag.trim();
+      if (cleaned && !map.has(cleaned.toLowerCase())) {
+        map.set(cleaned.toLowerCase(), cleaned);
+      }
+    }
+    this.availableTags.set(Array.from(map.values()));
   }
 
   private syncTags(tags: string[]): void {

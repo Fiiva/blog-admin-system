@@ -100,6 +100,7 @@ docker compose down
 | `GET` | `/api/users` | `ADMIN` | 查詢所有系統帳號 |
 | `POST` | `/api/users` | `ADMIN` | 新增管理員或編輯者帳號（統一 BCrypt 加密） |
 | `GET` | `/api/articles` | `ADMIN`, `EDITOR` | 分頁查詢文章（支援 `title` 模糊搜尋、`status` 篩選、`page`、`size`） |
+| `GET` | `/api/articles/tags` | `ADMIN`, `EDITOR` | 取得資料庫內所有既有不重複標籤清單（供前端自動補全建議） |
 | `GET` | `/api/articles/{id}` | `ADMIN`, `EDITOR` | 取得單篇文章詳情 |
 | `POST` | `/api/articles` | `ADMIN`, `EDITOR` | 新增文章（作者自動綁定目前登入者） |
 | `PUT` | `/api/articles/{id}` | `ADMIN`, `EDITOR` | 編輯文章（`EDITOR` 編輯他人文章回傳 `403`） |
@@ -129,4 +130,4 @@ docker compose down
    - **錯誤提示**：`MatSnackBar` 全域提示、區塊錯誤卡片（含「重新載入」按鈕）、Reactive Form 即時欄位驗證、`401` 自動清除憑證導回登入頁。
    - **空資料引導**：以純 SVG 圖示區分「資料庫尚無文章」與「搜尋／篩選查無結果」，提供對應操作按鈕。
 3. **文章表單與權限細節**：
-   - 支援預設標籤 Checkbox 複選與 Material Chips 自訂標籤輸入；編輯畫面自動預填資料並阻擋 `EDITOR` 越權編輯他人文章。
+   - 支援統一標籤輸入（Material Chips + Autocomplete）：輸入關鍵字自動建議既有標籤，無相符標籤時按 Enter 新增；編輯畫面自動預填資料並阻擋 `EDITOR` 越權編輯他人文章。
