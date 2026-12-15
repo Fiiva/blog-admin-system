@@ -167,7 +167,7 @@ export class ArticleListComponent implements OnInit {
 
   viewArticle(article: Article): void {
     this.dialog.open(ArticleDetailDialogComponent, {
-      width: '720px',
+      width: '860px',
       maxWidth: '94vw',
       data: article,
     });

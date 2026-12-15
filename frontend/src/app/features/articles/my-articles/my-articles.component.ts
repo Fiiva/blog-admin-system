@@ -16,7 +16,16 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, debounceTime, distinctUntilChanged, finalize, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  fromEvent,
+  merge,
+  of,
+} from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
 import {
   Article,
@@ -80,6 +89,7 @@ export class MyArticlesComponent implements OnInit {
   );
 
   private readonly searchKeyword = signal('');
+  private summaryRequestId = 0;
 
   ngOnInit(): void {
     this.searchControl.valueChanges
@@ -90,16 +100,34 @@ export class MyArticlesComponent implements OnInit {
         this.loadMyArticles();
       });
 
-    this.loadSummary();
+    merge(
+      fromEvent(window, 'focus'),
+      fromEvent(document, 'visibilitychange').pipe(
+        filter(() => document.visibilityState === 'visible')
+      )
+    )
+      .pipe(
+        debounceTime(200),
+        filter(() => document.visibilityState === 'visible' && this.dialog.openDialogs.length === 0),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.loadMyArticles();
+      });
+
     this.loadMyArticles();
   }
 
   loadSummary(): void {
+    const requestId = ++this.summaryRequestId;
     this.articleService
       .getMySummary()
-      .pipe(catchError(() => of(null)))
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((res) => {
-        if (res) {
+        if (res && requestId === this.summaryRequestId) {
           this.summary.set(res);
         }
       });
@@ -108,6 +136,7 @@ export class MyArticlesComponent implements OnInit {
   loadMyArticles(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.loadSummary();
 
     this.articleService
       .getMyArticles({
@@ -120,7 +149,8 @@ export class MyArticlesComponent implements OnInit {
         finalize(() => {
           this.loading.set(false);
           this.initialized.set(true);
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (res) => {
@@ -143,9 +173,6 @@ export class MyArticlesComponent implements OnInit {
   }
 
   selectStatus(status: ArticleStatus | ''): void {
-    if (this.statusFilter() === status) {
-      return;
-    }
     this.statusFilter.set(status);
     this.pageIndex.set(0);
     this.loadMyArticles();
@@ -171,7 +198,7 @@ export class MyArticlesComponent implements OnInit {
 
   viewArticle(article: Article): void {
     this.dialog.open(ArticleDetailDialogComponent, {
-      width: '720px',
+      width: '860px',
       maxWidth: '94vw',
       data: article,
     });
@@ -217,7 +244,6 @@ export class MyArticlesComponent implements OnInit {
           if (this.articles().length === 1 && this.pageIndex() > 0) {
             this.pageIndex.update((p) => p - 1);
           }
-          this.loadSummary();
           this.loadMyArticles();
         },
         error: (err: unknown) => {

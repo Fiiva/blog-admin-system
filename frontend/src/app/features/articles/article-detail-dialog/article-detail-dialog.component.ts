@@ -109,19 +109,35 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
 
       .meta-list {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px 18px;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 16px;
         padding-bottom: 18px;
         border-bottom: 1px solid var(--border-hairline);
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
+        overflow-x: auto;
+        scrollbar-width: thin;
       }
 
       .meta-item {
         display: inline-flex;
         align-items: center;
         gap: 5px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .meta-item.author-item {
+        flex-shrink: 1;
+        min-width: 0;
+
+        span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
 
       .meta-item.edited-time {
@@ -129,18 +145,9 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
         font-weight: 500;
       }
 
-      .takedown-banner {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        margin-top: 16px;
-        padding: 12px 14px;
-        border-radius: var(--radius-sm);
-        background-color: var(--status-takedown-bg);
-        border: 1px solid var(--status-takedown-border);
+      .meta-item.takedown-time {
         color: var(--status-takedown-ink);
-        font-size: 0.84rem;
-        line-height: 1.6;
+        font-weight: 500;
       }
 
       .tags-section {
@@ -180,12 +187,27 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
 
       .reader-footer {
         display: flex;
-        justify-content: flex-end;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
         padding: 16px 34px 24px;
         border-top: 1px solid var(--border-hairline);
       }
 
+      .footer-takedown-note {
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-align: left;
+        color: var(--status-takedown-ink);
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
+
       .close-btn {
+        margin-left: auto;
+        flex-shrink: 0;
         height: 38px;
         padding: 0 18px;
         border: 1px solid var(--border-hairline);
@@ -259,7 +281,7 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
       <h2>{{ article.title }}</h2>
 
       <div class="meta-list">
-        <span class="meta-item">
+        <span class="meta-item author-item" [title]="article.authorName">
           <app-svg-icon name="user" [size]="14" />
           <span>{{ article.authorName }}</span>
         </span>
@@ -273,18 +295,13 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
             <span>最後編輯 {{ article.lastEditedAt | date: 'yyyy/MM/dd HH:mm' }}</span>
           </span>
         }
+        @if (article.status === 'takedown' && article.takedownAt) {
+          <span class="meta-item takedown-time">
+            <app-svg-icon name="ban" [size]="14" />
+            <span>下架於 {{ article.takedownAt | date: 'yyyy/MM/dd HH:mm' }}</span>
+          </span>
+        }
       </div>
-
-      @if (article.status === 'takedown') {
-        <div class="takedown-banner" role="alert">
-          <app-svg-icon name="ban" [size]="17" />
-          <div>
-            此文章已於
-            <strong>{{ article.takedownAt | date: 'yyyy/MM/dd HH:mm' }}</strong>
-            由管理員下架；下架後其他一般使用者將無法檢視，且作者無法重新編輯或上架。
-          </div>
-        </div>
-      }
 
       @if (article.tags.length > 0) {
         <div class="tags-section">
@@ -301,6 +318,12 @@ import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.c
     </div>
 
     <div class="reader-footer">
+      @if (article.status === 'takedown') {
+        <p class="footer-takedown-note" role="alert">
+          <app-svg-icon name="ban" [size]="15" />
+          <span>下架後其他一般使用者將無法檢視，且作者無法重新編輯或上架。</span>
+        </p>
+      }
       <button type="button" class="close-btn" (click)="close()">關閉</button>
     </div>
   `,
