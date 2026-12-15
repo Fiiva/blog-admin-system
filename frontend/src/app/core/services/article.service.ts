@@ -3,7 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../models/api.model';
-import { Article, ArticleQuery, ArticleRequest, MyArticleSummary } from '../models/article.model';
+import {
+  AdminArticleSummary,
+  Article,
+  ArticleQuery,
+  ArticleRequest,
+  MyArticleSummary,
+} from '../models/article.model';
 
 @Injectable({ providedIn: 'root' })
 export class ArticleService {
@@ -42,6 +48,10 @@ export class ArticleService {
 
   getMySummary(): Observable<MyArticleSummary> {
     return this.http.get<MyArticleSummary>(`${this.baseUrl}/mine/summary`);
+  }
+
+  getAdminSummary(): Observable<AdminArticleSummary> {
+    return this.http.get<AdminArticleSummary>(`${this.baseUrl}/summary`);
   }
 
   getArticleById(id: number): Observable<Article> {

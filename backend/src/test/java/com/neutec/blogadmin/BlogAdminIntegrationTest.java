@@ -220,6 +220,17 @@ class BlogAdminIntegrationTest {
                 .andExpect(jsonPath("$.draft").value(2))
                 .andExpect(jsonPath("$.takedown").value(2));
 
+        mockMvc.perform(get("/api/articles/summary")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/articles/summary")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").isNumber())
+                .andExpect(jsonPath("$.published").isNumber())
+                .andExpect(jsonPath("$.takedown").isNumber());
+
         mockMvc.perform(get("/api/articles/mine")
                         .param("status", "takedown")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token))

@@ -3,17 +3,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { finalize } from 'rxjs';
+import { debounceTime, filter, finalize, fromEvent, merge } from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
-import { User } from '../../../core/models/auth.model';
+import { User, UserRole } from '../../../core/models/auth.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserService } from '../../../core/services/user.service';
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
@@ -36,8 +38,10 @@ export class UserManagementComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly users = signal<User[]>([]);
+  readonly roleFilter = signal<UserRole | ''>('');
   readonly loading = signal(false);
   readonly initialized = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -49,9 +53,38 @@ export class UserManagementComponent implements OnInit {
   readonly userCount = computed(
     () => this.users().filter((u) => u.role === 'USER').length
   );
+  readonly filteredUsers = computed(() => {
+    const role = this.roleFilter();
+    const list = this.users();
+    return role ? list.filter((u) => u.role === role) : list;
+  });
 
   ngOnInit(): void {
+    merge(
+      fromEvent(window, 'focus'),
+      fromEvent(document, 'visibilitychange').pipe(
+        filter(() => document.visibilityState === 'visible')
+      )
+    )
+      .pipe(
+        debounceTime(200),
+        filter(() => document.visibilityState === 'visible' && this.dialog.openDialogs.length === 0),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.loadUsers();
+      });
+
     this.loadUsers();
+  }
+
+  selectRole(role: UserRole | ''): void {
+    this.roleFilter.set(role);
+    this.loadUsers();
+  }
+
+  resetRoleFilter(): void {
+    this.roleFilter.set('');
   }
 
   loadUsers(): void {
@@ -64,7 +97,8 @@ export class UserManagementComponent implements OnInit {
         finalize(() => {
           this.loading.set(false);
           this.initialized.set(true);
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (list) => {

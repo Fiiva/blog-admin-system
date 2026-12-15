@@ -38,6 +38,12 @@ export interface MyArticleSummary {
   takedown: number;
 }
 
+export interface AdminArticleSummary {
+  total: number;
+  published: number;
+  takedown: number;
+}
+
 export const PRESET_ARTICLE_TAGS: readonly string[] = [
   'Angular',
   'Spring Boot',

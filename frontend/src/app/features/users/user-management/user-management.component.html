@@ -11,25 +11,52 @@
     </button>
   </header>
 
-  <div class="metrics-strip">
-    <div class="metric-item">
-      <span class="metric-label">總帳號數</span>
+  <div class="metrics-strip" role="tablist" aria-label="依角色快速篩選帳號">
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="roleFilter() === ''"
+      [attr.aria-selected]="roleFilter() === ''"
+      (click)="selectRole('')"
+    >
+      <span class="metric-label">全部帳號</span>
       <span class="metric-value">{{ users().length }}</span>
-    </div>
+    </button>
 
-    <div class="metric-divider" aria-hidden="true"></div>
+    <span class="metric-divider" aria-hidden="true"></span>
 
-    <div class="metric-item">
-      <span class="metric-label">管理員 (ADMIN)</span>
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="roleFilter() === 'ADMIN'"
+      [attr.aria-selected]="roleFilter() === 'ADMIN'"
+      (click)="selectRole('ADMIN')"
+    >
+      <span class="metric-label">
+        <span class="dot admin"></span>
+        <span>管理員 (ADMIN)</span>
+      </span>
       <span class="metric-value">{{ adminCount() }}</span>
-    </div>
+    </button>
 
-    <div class="metric-divider" aria-hidden="true"></div>
+    <span class="metric-divider" aria-hidden="true"></span>
 
-    <div class="metric-item">
-      <span class="metric-label">一般使用者 (USER)</span>
+    <button
+      type="button"
+      role="tab"
+      class="metric-btn"
+      [class.active]="roleFilter() === 'USER'"
+      [attr.aria-selected]="roleFilter() === 'USER'"
+      (click)="selectRole('USER')"
+    >
+      <span class="metric-label">
+        <span class="dot user"></span>
+        <span>一般使用者 (USER)</span>
+      </span>
       <span class="metric-value">{{ userCount() }}</span>
-    </div>
+    </button>
   </div>
 
   <div class="editorial-sheet">
@@ -54,19 +81,27 @@
           <span>重新載入</span>
         </button>
       </div>
-    } @else if (users().length === 0) {
+    } @else if (filteredUsers().length === 0) {
       <div class="state-box">
         <div class="state-icon">
           <app-svg-icon name="users" [size]="24" />
         </div>
-        <p class="state-title">目前尚無帳號資料</p>
-        <button type="button" class="primary-cta" (click)="openCreateDialog()">
-          新增第一個帳號
-        </button>
+        @if (roleFilter() !== '') {
+          <p class="state-title">此角色分類下目前沒有帳號</p>
+          <p class="state-desc">試著切換上方角色分類或新增帳號</p>
+          <button type="button" class="secondary-btn" (click)="resetRoleFilter()">
+            顯示全部帳號
+          </button>
+        } @else {
+          <p class="state-title">目前尚無帳號資料</p>
+          <button type="button" class="primary-cta" (click)="openCreateDialog()">
+            新增第一個帳號
+          </button>
+        }
       </div>
     } @else {
       <div class="user-list" role="list">
-        @for (row of users(); track row.id) {
+        @for (row of filteredUsers(); track row.id) {
           <div class="user-row" role="listitem">
             <div class="user-main">
               <span class="avatar-circle" [class.admin]="row.role === 'ADMIN'">

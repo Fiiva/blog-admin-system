@@ -19,6 +19,56 @@
     }
   </header>
 
+  @if (isAdmin()) {
+    <div class="metrics-strip" role="tablist" aria-label="依狀態快速篩選文章">
+      <button
+        type="button"
+        role="tab"
+        class="metric-btn"
+        [class.active]="statusFilter() === ''"
+        [attr.aria-selected]="statusFilter() === ''"
+        (click)="selectStatus('')"
+      >
+        <span class="metric-label">全部文章</span>
+        <span class="metric-value">{{ summary().total }}</span>
+      </button>
+
+      <span class="metric-divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        role="tab"
+        class="metric-btn"
+        [class.active]="statusFilter() === 'published'"
+        [attr.aria-selected]="statusFilter() === 'published'"
+        (click)="selectStatus('published')"
+      >
+        <span class="metric-label">
+          <span class="dot published"></span>
+          <span>已發佈</span>
+        </span>
+        <span class="metric-value">{{ summary().published }}</span>
+      </button>
+
+      <span class="metric-divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        role="tab"
+        class="metric-btn"
+        [class.active]="statusFilter() === 'takedown'"
+        [attr.aria-selected]="statusFilter() === 'takedown'"
+        (click)="selectStatus('takedown')"
+      >
+        <span class="metric-label">
+          <span class="dot takedown"></span>
+          <span>已下架</span>
+        </span>
+        <span class="metric-value">{{ summary().takedown }}</span>
+      </button>
+    </div>
+  }
+
   <div class="filter-bar">
     <div class="search-box">
       <app-svg-icon name="search" [size]="16" class="search-icon" />
@@ -41,26 +91,7 @@
       }
     </div>
 
-    <div class="filter-right">
-      @if (isAdmin()) {
-        <div class="status-pills" role="tablist" aria-label="文章狀態篩選">
-          @for (opt of statusOptions; track opt.value) {
-            <button
-              type="button"
-              role="tab"
-              class="status-tab"
-              [class.active]="statusFilter() === opt.value"
-              [attr.aria-selected]="statusFilter() === opt.value"
-              (click)="onStatusChange(opt.value)"
-            >
-              {{ opt.label }}
-            </button>
-          }
-        </div>
-      }
-
-      <span class="total-count">共 {{ totalElements() }} 篇</span>
-    </div>
+    <span class="total-count">顯示 {{ totalElements() }} 篇</span>
   </div>
 
   <div class="editorial-sheet">

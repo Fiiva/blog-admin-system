@@ -1,6 +1,7 @@
 package com.neutec.blogadmin.service;
 
 import com.neutec.blogadmin.dto.request.ArticleRequest;
+import com.neutec.blogadmin.dto.response.AdminArticleSummaryResponse;
 import com.neutec.blogadmin.dto.response.ArticleResponse;
 import com.neutec.blogadmin.dto.response.MyArticleSummaryResponse;
 import com.neutec.blogadmin.dto.response.PageResponse;
@@ -128,6 +129,17 @@ public class ArticleService {
                 .published(articleRepository.countByAuthorIdAndStatus(authorId, ArticleStatus.PUBLISHED))
                 .draft(articleRepository.countByAuthorIdAndStatus(authorId, ArticleStatus.DRAFT))
                 .takedown(articleRepository.countByAuthorIdAndStatus(authorId, ArticleStatus.TAKEDOWN))
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public AdminArticleSummaryResponse getAdminSummary() {
+        long published = articleRepository.countByStatus(ArticleStatus.PUBLISHED);
+        long takedown = articleRepository.countByStatus(ArticleStatus.TAKEDOWN);
+        return AdminArticleSummaryResponse.builder()
+                .total(published + takedown)
+                .published(published)
+                .takedown(takedown)
                 .build();
     }
 

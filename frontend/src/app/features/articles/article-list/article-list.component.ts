@@ -16,9 +16,22 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  fromEvent,
+  merge,
+  of,
+} from 'rxjs';
 import { ErrorResponse } from '../../../core/models/api.model';
-import { Article, ArticleStatus } from '../../../core/models/article.model';
+import {
+  AdminArticleSummary,
+  Article,
+  ArticleStatus,
+} from '../../../core/models/article.model';
 import { ArticleService } from '../../../core/services/article.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -28,11 +41,6 @@ import {
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SvgIconComponent } from '../../../shared/components/svg-icon/svg-icon.component';
 import { ArticleDetailDialogComponent } from '../article-detail-dialog/article-detail-dialog.component';
-
-interface StatusOption {
-  value: ArticleStatus | '';
-  label: string;
-}
 
 @Component({
   selector: 'app-article-list',
@@ -60,6 +68,12 @@ export class ArticleListComponent implements OnInit {
   readonly searchControl = new FormControl('', { nonNullable: true });
   readonly statusFilter = signal<ArticleStatus | ''>('');
 
+  readonly summary = signal<AdminArticleSummary>({
+    total: 0,
+    published: 0,
+    takedown: 0,
+  });
+
   readonly articles = signal<Article[]>([]);
   readonly totalElements = signal(0);
   readonly pageIndex = signal(0);
@@ -73,17 +87,12 @@ export class ArticleListComponent implements OnInit {
   readonly isAdmin = this.authService.isAdmin;
   readonly isUser = this.authService.isUser;
 
-  readonly statusOptions: readonly StatusOption[] = [
-    { value: '', label: '全部' },
-    { value: 'published', label: '已發佈' },
-    { value: 'takedown', label: '已下架' },
-  ];
-
   readonly hasActiveFilters = computed(
     () => this.searchKeyword().trim().length > 0 || this.statusFilter() !== ''
   );
 
   private readonly searchKeyword = signal('');
+  private summaryRequestId = 0;
 
   ngOnInit(): void {
     this.searchControl.valueChanges
@@ -94,12 +103,47 @@ export class ArticleListComponent implements OnInit {
         this.loadArticles();
       });
 
+    merge(
+      fromEvent(window, 'focus'),
+      fromEvent(document, 'visibilitychange').pipe(
+        filter(() => document.visibilityState === 'visible')
+      )
+    )
+      .pipe(
+        debounceTime(200),
+        filter(() => document.visibilityState === 'visible' && this.dialog.openDialogs.length === 0),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.loadArticles();
+      });
+
     this.loadArticles();
+  }
+
+  loadSummary(): void {
+    if (!this.isAdmin()) {
+      return;
+    }
+
+    const requestId = ++this.summaryRequestId;
+    this.articleService
+      .getAdminSummary()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => {
+        if (res && requestId === this.summaryRequestId) {
+          this.summary.set(res);
+        }
+      });
   }
 
   loadArticles(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.loadSummary();
 
     this.articleService
       .getArticles({
@@ -112,7 +156,8 @@ export class ArticleListComponent implements OnInit {
         finalize(() => {
           this.loading.set(false);
           this.initialized.set(true);
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (res) => {
@@ -134,10 +179,7 @@ export class ArticleListComponent implements OnInit {
       });
   }
 
-  onStatusChange(value: ArticleStatus | ''): void {
-    if (this.statusFilter() === value) {
-      return;
-    }
+  selectStatus(value: ArticleStatus | ''): void {
     this.statusFilter.set(value);
     this.pageIndex.set(0);
     this.loadArticles();

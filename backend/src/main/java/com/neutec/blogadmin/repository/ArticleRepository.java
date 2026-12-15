@@ -29,4 +29,6 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     long countByAuthorId(Long authorId);
 
     long countByAuthorIdAndStatus(Long authorId, ArticleStatus status);
+
+    long countByStatus(ArticleStatus status);
 }

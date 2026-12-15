@@ -1,6 +1,7 @@
 package com.neutec.blogadmin.controller;
 
 import com.neutec.blogadmin.dto.request.ArticleRequest;
+import com.neutec.blogadmin.dto.response.AdminArticleSummaryResponse;
 import com.neutec.blogadmin.dto.response.ArticleResponse;
 import com.neutec.blogadmin.dto.response.MyArticleSummaryResponse;
 import com.neutec.blogadmin.dto.response.PageResponse;
@@ -47,6 +48,13 @@ public class ArticleController {
     @Operation(summary = "取得系統既有標籤清單")
     public ResponseEntity<List<String>> listTags() {
         return ResponseEntity.ok(service.listAllTags());
+    }
+
+    @GetMapping("/summary")
+    @Role(UserRole.ADMIN)
+    @Operation(summary = "取得全站文章狀態統計摘要（含已發佈與已下架，僅限管理員）")
+    public ResponseEntity<AdminArticleSummaryResponse> adminSummary() {
+        return ResponseEntity.ok(service.getAdminSummary());
     }
 
     @GetMapping("/mine")
