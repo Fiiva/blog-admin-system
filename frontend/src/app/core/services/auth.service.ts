@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginRequest, LoginResponse, User } from '../models/auth.model';
+import { NotificationService } from './notification.service';
 
 const TOKEN_STORAGE_KEY = 'blog_admin_token';
 const USER_STORAGE_KEY = 'blog_admin_user';
@@ -14,6 +15,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly notification = inject(NotificationService);
 
   private readonly _token = signal<string | null>(this.readStoredToken());
   private readonly _user = signal<User | null>(this.readStoredUser());
@@ -22,6 +24,62 @@ export class AuthService {
   readonly currentUser = this._user.asReadonly();
   readonly isAuthenticated = computed(() => Boolean(this._token() && this._user()));
   readonly isAdmin = computed(() => this._user()?.role === 'ADMIN');
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (event: StorageEvent) => {
+        if (
+          event.key === null ||
+          event.key === TOKEN_STORAGE_KEY ||
+          event.key === USER_STORAGE_KEY
+        ) {
+          const isValid = this.syncSessionFromStorage();
+          if (!isValid && !this.router.url.startsWith('/login')) {
+            this.notification.info('登入狀態已於其他分頁變更，請重新登入');
+            void this.router.navigate(['/login']);
+          } else if (isValid && this.router.url.startsWith('/login')) {
+            void this.router.navigate(['/articles']);
+          }
+        }
+      });
+    }
+  }
+
+  /**
+   * 即時讀取 localStorage 中的 Token，確保手動刪除或修改後立即生效。
+   */
+  getStoredToken(): string | null {
+    return this.readStoredToken();
+  }
+
+  /**
+   * 同步記憶體狀態與 localStorage；若 Token 或使用者資料已遺失則立即清除 Session。
+   */
+  syncSessionFromStorage(): boolean {
+    const storedToken = this.readStoredToken();
+    const storedUser = this.readStoredUser();
+
+    if (!storedToken || !storedUser) {
+      if (this._token() !== null || this._user() !== null) {
+        this.clearSession();
+      }
+      return false;
+    }
+
+    if (this._token() !== storedToken) {
+      this._token.set(storedToken);
+    }
+    const currentUser = this._user();
+    if (
+      !currentUser ||
+      currentUser.id !== storedUser.id ||
+      currentUser.role !== storedUser.role ||
+      currentUser.email !== storedUser.email
+    ) {
+      this._user.set(storedUser);
+    }
+    return true;
+  }
 
   login(payload: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, payload).pipe(
@@ -44,7 +102,7 @@ export class AuthService {
   }
 
   logout(): void {
-    const hasToken = Boolean(this._token());
+    const hasToken = Boolean(this.getStoredToken());
     if (!hasToken) {
       this.clearSession();
       void this.router.navigate(['/login']);
@@ -81,7 +139,8 @@ export class AuthService {
 
   private readStoredToken(): string | null {
     try {
-      return localStorage.getItem(TOKEN_STORAGE_KEY);
+      const value = localStorage.getItem(TOKEN_STORAGE_KEY);
+      return value && value.trim().length > 0 ? value : null;
     } catch {
       return null;
     }

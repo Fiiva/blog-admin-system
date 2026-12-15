@@ -5,12 +5,17 @@ import { NotificationService } from '../services/notification.service';
 
 export const authGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
+  const notification = inject(NotificationService);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
+  const wasAuthenticated = authService.isAuthenticated();
+  if (authService.syncSessionFromStorage()) {
     return true;
   }
 
+  if (wasAuthenticated) {
+    notification.error('登入憑證已失效或遺失，請重新登入');
+  }
   return router.createUrlTree(['/login']);
 };
 
@@ -18,7 +23,7 @@ export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (!authService.isAuthenticated()) {
+  if (!authService.syncSessionFromStorage()) {
     return true;
   }
 
@@ -30,7 +35,11 @@ export const adminGuard: CanActivateFn = () => {
   const notification = inject(NotificationService);
   const router = inject(Router);
 
-  if (!authService.isAuthenticated()) {
+  const wasAuthenticated = authService.isAuthenticated();
+  if (!authService.syncSessionFromStorage()) {
+    if (wasAuthenticated) {
+      notification.error('登入憑證已失效或遺失，請重新登入');
+    }
     return router.createUrlTree(['/login']);
   }
 

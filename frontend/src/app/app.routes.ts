@@ -12,6 +12,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     loadComponent: () =>
       import('./shared/components/admin-layout/admin-layout.component').then(
         (m) => m.AdminLayoutComponent
