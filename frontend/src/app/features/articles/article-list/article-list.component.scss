@@ -81,6 +81,10 @@
   background: #f1f5f9;
   padding: 6px 12px;
   border-radius: 999px;
+  min-width: 108px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .table-card {

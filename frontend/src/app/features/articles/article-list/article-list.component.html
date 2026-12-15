@@ -55,11 +55,6 @@
 
     <div class="toolbar-meta">
       <span class="count-pill">共 {{ totalElements() }} 篇文章</span>
-      @if (hasActiveFilters()) {
-        <button mat-stroked-button type="button" (click)="resetAllFilters()">
-          清除篩選
-        </button>
-      }
     </div>
   </div>
 

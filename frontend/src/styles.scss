@@ -44,3 +44,56 @@ body {
   --mdc-snackbar-supporting-text-color: #ffffff;
   --mat-snack-bar-button-color: #93c5fd;
 }
+
+.custom-tags-field {
+  --mat-chip-container-height: 24px;
+  --mdc-chip-container-height: 24px;
+  --mat-chip-label-text-size: 0.8rem;
+
+  .mat-mdc-form-field-infix {
+    min-height: 56px;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    display: flex;
+    align-items: center;
+  }
+
+  .mat-mdc-chip-grid {
+    width: 100%;
+  }
+
+  .mdc-evolution-chip-set__chips {
+    margin: 0 !important;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .mat-mdc-chip-row {
+    height: 24px !important;
+    min-height: 24px !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+
+    .mdc-evolution-chip__cell,
+    .mdc-evolution-chip__action {
+      height: 24px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+
+    .mat-mdc-chip-remove {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  input.mat-mdc-chip-input {
+    height: 24px !important;
+    line-height: 24px !important;
+    margin: 0 !important;
+    flex: 1 0 140px;
+  }
+}

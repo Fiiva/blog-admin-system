@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -12,6 +13,7 @@ const USER_STORAGE_KEY = 'blog_admin_user';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
 
   private readonly _token = signal<string | null>(this.readStoredToken());
   private readonly _user = signal<User | null>(this.readStoredUser());
@@ -62,6 +64,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    this.dialog.closeAll();
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
     this._token.set(null);
