@@ -67,7 +67,11 @@ export class ArticleFormComponent implements OnInit {
   readonly separatorKeysCodes: readonly number[] = [ENTER];
 
   readonly articleId = signal<number | null>(null);
+  readonly originalStatus = signal<EditableArticleStatus | null>(null);
   readonly isEditMode = computed(() => this.articleId() !== null);
+  readonly isPublishedLocked = computed(
+    () => this.isEditMode() && this.originalStatus() === 'published'
+  );
   readonly fromMine = signal(false);
   readonly returnUrl = computed(() => (this.fromMine() ? '/my-articles' : '/articles'));
   readonly backLabel = computed(() => (this.fromMine() ? '返回我的文章' : '返回文章列表'));
@@ -152,6 +156,7 @@ export class ArticleFormComponent implements OnInit {
           }
 
           const uniqueTags = Array.from(new Set(article.tags));
+          this.originalStatus.set(article.status as EditableArticleStatus);
           this.mergeAvailableTags(uniqueTags);
           this.selectedTags.set(uniqueTags);
           this.form.setValue({

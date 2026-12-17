@@ -7,8 +7,8 @@
 
     <div class="header-meta">
       <span class="mode-badge">{{ isEditMode() ? '編輯文章' : '撰寫文章' }}</span>
-      @if (isEditMode()) {
-        <span class="edit-note">儲存變更後將自動更新最後編輯時間並於頁面標示「已編輯」</span>
+      @if (isEditMode() && originalStatus() === 'draft') {
+        <span class="edit-note">草稿直接發佈上架後不會標示「已編輯」；發佈後再修改才會記錄編輯時間</span>
       }
     </div>
   </header>
@@ -141,19 +141,30 @@
             發佈狀態 <span class="required">*</span>
           </label>
           <mat-radio-group formControlName="status" class="status-radio-group">
-            <label class="radio-card" [class.selected]="form.controls.status.value === 'draft'">
-              <mat-radio-button value="draft">
+            <div
+              class="radio-card"
+              [class.selected]="form.controls.status.value === 'draft'"
+              [class.disabled]="isPublishedLocked()"
+              [attr.aria-disabled]="isPublishedLocked()"
+            >
+              <mat-radio-button value="draft" [disabled]="isPublishedLocked()">
                 <span class="radio-title">草稿 (draft)</span>
-                <span class="radio-desc">僅保存在您的個人草稿，不對其他使用者公開</span>
+                <span class="radio-desc">
+                  @if (isPublishedLocked()) {
+                    文章已公開發佈，無法再改回草稿
+                  } @else {
+                    僅保存在您的個人草稿，不對其他使用者公開
+                  }
+                </span>
               </mat-radio-button>
-            </label>
+            </div>
 
-            <label class="radio-card" [class.selected]="form.controls.status.value === 'published'">
+            <div class="radio-card" [class.selected]="form.controls.status.value === 'published'">
               <mat-radio-button value="published">
                 <span class="radio-title">已發佈 (published)</span>
                 <span class="radio-desc">公開發佈，其他使用者與管理員皆可檢視</span>
               </mat-radio-button>
-            </label>
+            </div>
           </mat-radio-group>
         </div>
 

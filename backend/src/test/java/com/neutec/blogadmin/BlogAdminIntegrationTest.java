@@ -147,8 +147,25 @@ class BlogAdminIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + user2Token))
                 .andExpect(status().isForbidden());
 
-        // 7. USER1 edits & publishes own article -> lastEditedAt is set & edited=true; USER2 can view it, ADMIN cannot edit/delete
+        // 7a. USER1 publishes own draft -> freshly published article should NOT have lastEditedAt / edited=false
         ArticleRequest publishReq = ArticleRequest.builder()
+                .title("使用者1剛上架的正式文章")
+                .content("正式發佈內容")
+                .tags(List.of("Angular", "Spring Boot"))
+                .status(ArticleStatus.PUBLISHED)
+                .build();
+
+        mockMvc.perform(put("/api/articles/" + articleId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(publishReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("published"))
+                .andExpect(jsonPath("$.edited").value(false))
+                .andExpect(jsonPath("$.lastEditedAt").doesNotExist());
+
+        // 7b. USER1 edits the already-published article -> lastEditedAt is set & edited=true; USER2 can view it, ADMIN cannot edit/delete
+        ArticleRequest editPublishedReq = ArticleRequest.builder()
                 .title("使用者1已發佈並編輯的文章")
                 .content("更新後的正式內容")
                 .tags(List.of("Angular", "Spring Boot"))
@@ -158,7 +175,7 @@ class BlogAdminIntegrationTest {
         mockMvc.perform(put("/api/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + user1Token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(publishReq)))
+                        .content(objectMapper.writeValueAsString(editPublishedReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("published"))
                 .andExpect(jsonPath("$.edited").value(true))

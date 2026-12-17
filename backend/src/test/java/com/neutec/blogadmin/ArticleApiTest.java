@@ -397,11 +397,30 @@ class ArticleApiTest extends ApiTestSupport {
     // ==================== PUT /api/articles/{id} ====================
 
     @Test
-    @DisplayName("PUT /api/articles/{id} [正向] 作者編輯文章成功並記錄 lastEditedAt 與 edited=true")
+    @DisplayName("PUT /api/articles/{id} [正向] 草稿初次上架不記編輯時間；已發佈文章再編輯才記錄 lastEditedAt 與 edited=true")
     void updateArticlePositive() throws Exception {
         String user1Token = loginAs(USER1_EMAIL, USER_PASSWORD);
-        long id = createArticle(user1Token, "原始標題", "原始內容", List.of("A"), ArticleStatus.DRAFT);
+        long id = createArticle(user1Token, "原始草稿標題", "原始內容", List.of("A"), ArticleStatus.DRAFT);
 
+        // 草稿上架 -> 不應有 lastEditedAt，edited 應為 false
+        ArticleRequest publishReq = ArticleRequest.builder()
+                .title("正式上架標題")
+                .content("正式上架內容")
+                .tags(List.of("B"))
+                .status(ArticleStatus.PUBLISHED)
+                .build();
+
+        mockMvc.perform(put("/api/articles/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user1Token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(publishReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("正式上架標題"))
+                .andExpect(jsonPath("$.status").value("published"))
+                .andExpect(jsonPath("$.edited").value(false))
+                .andExpect(jsonPath("$.lastEditedAt").doesNotExist());
+
+        // 已發佈文章再次編輯 -> 應寫入 lastEditedAt 且 edited=true
         ArticleRequest updateReq = ArticleRequest.builder()
                 .title("更新後標題")
                 .content("更新後內容")
@@ -421,7 +440,7 @@ class ArticleApiTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("PUT /api/articles/{id} [反向] ADMIN 403、他人文章 403、已下架文章 403、設為 takedown 400、不存在 404、驗證失敗 400、未登入 401")
+    @DisplayName("PUT /api/articles/{id} [反向] ADMIN 403、他人文章 403、已下架文章 403、已發佈改回草稿 400、設為 takedown 400、不存在 404、驗證失敗 400、未登入 401")
     void updateArticleNegativeCases() throws Exception {
         String adminToken = loginAs(ADMIN_EMAIL, ADMIN_PASSWORD);
         String user1Token = loginAs(USER1_EMAIL, USER_PASSWORD);
@@ -458,6 +477,18 @@ class ArticleApiTest extends ApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(user1Token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(takedownReq)))
+                .andExpect(status().isBadRequest());
+
+        // 已發佈文章不可改回草稿 -> 400
+        ArticleRequest revertDraftReq = ArticleRequest.builder()
+                .title("嘗試退回草稿")
+                .content("內容")
+                .status(ArticleStatus.DRAFT)
+                .build();
+        mockMvc.perform(put("/api/articles/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user1Token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(revertDraftReq)))
                 .andExpect(status().isBadRequest());
 
         // 欄位驗證失敗 -> 400

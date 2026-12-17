@@ -64,4 +64,23 @@ describe('ArticleFormComponent', () => {
 
     expect(component.form.valid).toBe(true);
   });
+
+  it('locks draft status option when editing an already-published article', () => {
+    const fixture = TestBed.createComponent(ArticleFormComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne(`${environment.apiUrl}/articles/tags`).flush([]);
+
+    const component = fixture.componentInstance;
+    component.articleId.set(10);
+    component.originalStatus.set('published');
+    fixture.detectChanges();
+
+    expect(component.isPublishedLocked()).toBe(true);
+
+    component.originalStatus.set('draft');
+    fixture.detectChanges();
+
+    expect(component.isPublishedLocked()).toBe(false);
+  });
 });

@@ -189,12 +189,22 @@ public class ArticleService {
         if (req.getStatus() == ArticleStatus.TAKEDOWN) {
             throw new IllegalArgumentException("無法透過編輯將文章設為已下架狀態");
         }
+        if (entity.getStatus() == ArticleStatus.PUBLISHED && req.getStatus() == ArticleStatus.DRAFT) {
+            throw new IllegalArgumentException("已發佈的文章不可改回草稿狀態");
+        }
 
+        ArticleStatus previousStatus = entity.getStatus();
         entity.setTitle(req.getTitle().trim());
         entity.setContent(req.getContent().trim());
         entity.setTags(sanitizeTags(req.getTags()));
         entity.setStatus(req.getStatus());
-        entity.setLastEditedAt(LocalDateTime.now());
+
+        if (previousStatus == ArticleStatus.DRAFT && req.getStatus() == ArticleStatus.PUBLISHED) {
+            // 從草稿發佈上架不計入已編輯時間，避免剛上架即顯示「已編輯」
+            entity.setLastEditedAt(null);
+        } else {
+            entity.setLastEditedAt(LocalDateTime.now());
+        }
 
         return ArticleResponse.from(articleRepository.save(entity));
     }

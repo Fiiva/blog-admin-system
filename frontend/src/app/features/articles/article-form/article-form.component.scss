@@ -213,13 +213,35 @@
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 
-  &:hover {
+  mat-radio-button {
+    display: block;
+    width: 100%;
+  }
+
+  &:hover:not(.disabled) {
     border-color: var(--border-strong);
   }
 
   &.selected {
     border-color: var(--ink-primary);
     background-color: var(--bg-canvas);
+  }
+
+  &.disabled {
+    background-color: #e7e5e0;
+    border-color: #d6d3cd;
+    border-style: dashed;
+    cursor: not-allowed;
+    user-select: none;
+
+    .radio-title,
+    .radio-desc {
+      color: #a8a29e;
+    }
+
+    mat-radio-button {
+      pointer-events: none;
+    }
   }
 }
 
