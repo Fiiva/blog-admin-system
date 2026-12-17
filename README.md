@@ -16,6 +16,7 @@
 | 認證與快取 | JJWT + Caffeine Cache（30 分鐘滑動過期） | JJWT 0.12.6 |
 | 資料庫 | PostgreSQL + Flyway Schema Migration | PostgreSQL 16 (Alpine) / Flyway 10 |
 | API 文件 | Springdoc OpenAPI (Swagger UI) | 2.8.6 |
+| 自動化測試與覆蓋率 | Vitest（前端）／ JUnit 5 + JaCoCo（後端） | Vitest 5.x / JaCoCo 0.8.12 |
 | 容器化部署 | Docker / Docker Compose | Docker Compose v2 |
 
 ---

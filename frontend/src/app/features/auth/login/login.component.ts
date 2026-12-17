@@ -95,8 +95,12 @@ export class LoginComponent {
     this.submitting.set(true);
     this.errorMessage.set(null);
 
+    const raw = this.form.getRawValue();
     this.authService
-      .login(this.form.getRawValue())
+      .login({
+        email: raw.email.trim(),
+        password: raw.password,
+      })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (res) => {

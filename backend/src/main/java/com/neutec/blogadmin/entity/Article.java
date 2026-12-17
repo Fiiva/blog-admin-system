@@ -20,6 +20,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
@@ -47,6 +48,7 @@ public class Article {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "article_tags", joinColumns = @JoinColumn(name = "article_id"))
     @Column(name = "tag", nullable = false, length = 50)
+    @BatchSize(size = 50)
     @Builder.Default
     private Set<String> tags = new LinkedHashSet<>();
 

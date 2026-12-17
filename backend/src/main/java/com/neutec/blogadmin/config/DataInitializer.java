@@ -12,7 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
- * 系統啟動時執行相容遷移並冪等建立預設測試帳號與範例文章。
+ * 系統啟動時冪等建立預設測試帳號與範例文章。
  * 所有預設帳號皆透過 UserService.registerAccount() 建立，確保密碼加密流程完全一致。
  */
 @Component
@@ -32,17 +31,14 @@ public class DataInitializer implements ApplicationRunner {
     private final UserRepository userRepository;
     private final ArticleRepository articleRepository;
     private final UserService userService;
-    private final JdbcTemplate jdbcTemplate;
 
     public DataInitializer(
             UserRepository userRepository,
             ArticleRepository articleRepository,
-            UserService userService,
-            JdbcTemplate jdbcTemplate) {
+            UserService userService) {
         this.userRepository = userRepository;
         this.articleRepository = articleRepository;
         this.userService = userService;
-        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -52,40 +48,10 @@ public class DataInitializer implements ApplicationRunner {
         User user1 = ensureAccount("林怡君", "user1@blog.com", "User123!", UserRole.USER);
         User user2 = ensureAccount("陳志豪", "user2@blog.com", "User123!", UserRole.USER);
 
-        migrateLegacyArticleOwnership(user1, user2);
-
         if (articleRepository.count() == 0) {
             seedArticles(List.of(user1, user2));
             log.info("已初始化 25 篇範例文章至資料庫");
         }
-    }
-
-    private void migrateLegacyArticleOwnership(User user1, User user2) {
-        // 1. 將舊版 editor1@blog.com / editor2@blog.com 的文章移轉至新版 user1 / user2 並清除重複舊帳號
-        reassignAndRemoveLegacyAccount("editor1@blog.com", user1);
-        reassignAndRemoveLegacyAccount("editor2@blog.com", user2);
-
-        // 2. 確保系統中不存在由 ADMIN 建立的文章，將舊資料中掛在 ADMIN 名下的文章分配給 user1 / user2
-        int movedEven = jdbcTemplate.update(
-                "UPDATE articles SET author_id = ? WHERE MOD(id, 2) = 0 AND author_id IN (SELECT id FROM users WHERE role = 'ADMIN')",
-                user1.getId());
-        int movedOdd = jdbcTemplate.update(
-                "UPDATE articles SET author_id = ? WHERE MOD(id, 2) <> 0 AND author_id IN (SELECT id FROM users WHERE role = 'ADMIN')",
-                user2.getId());
-        if (movedEven + movedOdd > 0) {
-            log.info("已將舊資料中 {} 筆掛在管理員名下的文章重新指派給一般使用者", movedEven + movedOdd);
-        }
-    }
-
-    private void reassignAndRemoveLegacyAccount(String legacyEmail, User targetUser) {
-        userRepository.findByEmailIgnoreCase(legacyEmail).ifPresent(legacy -> {
-            int moved = jdbcTemplate.update(
-                    "UPDATE articles SET author_id = ? WHERE author_id = ?",
-                    targetUser.getId(),
-                    legacy.getId());
-            userRepository.delete(legacy);
-            log.info("已將舊帳號 {} 的 {} 篇文章移轉至 {} 並移除重複舊帳號", legacyEmail, moved, targetUser.getEmail());
-        });
     }
 
     private User ensureAccount(String name, String email, String rawPassword, UserRole role) {

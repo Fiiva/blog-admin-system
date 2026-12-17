@@ -124,7 +124,13 @@
         </div>
         @if (hasActiveFilters()) {
           <p class="state-title">找不到符合條件的文章</p>
-          <p class="state-desc">試著更換搜尋關鍵字或切換文章狀態篩選</p>
+          <p class="state-desc">
+            @if (isAdmin()) {
+              試著更換搜尋關鍵字或切換文章狀態篩選
+            } @else {
+              試著更換或清除搜尋關鍵字
+            }
+          </p>
           <button type="button" class="secondary-btn" (click)="resetAllFilters()">
             清除篩選條件
           </button>

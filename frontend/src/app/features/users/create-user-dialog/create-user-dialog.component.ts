@@ -297,8 +297,13 @@ export class CreateUserDialogComponent {
     this.submitting.set(true);
     this.errorMessage.set(null);
 
+    const raw = this.form.getRawValue();
     this.userService
-      .createUser(this.form.getRawValue())
+      .createUser({
+        ...raw,
+        name: raw.name.trim(),
+        email: raw.email.trim(),
+      })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (created) => {

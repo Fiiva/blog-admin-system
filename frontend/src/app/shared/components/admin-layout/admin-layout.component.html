@@ -19,6 +19,7 @@
             class="tab-link"
             routerLink="/articles"
             routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
             (click)="closeMobileMenu()"
           >
             文章列表
@@ -87,6 +88,7 @@
           class="mobile-link"
           routerLink="/articles"
           routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
           (click)="closeMobileMenu()"
         >
           <app-svg-icon name="article" [size]="16" />

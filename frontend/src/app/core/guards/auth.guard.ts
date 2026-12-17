@@ -68,6 +68,6 @@ export const userGuard: CanActivateFn = () => {
     return true;
   }
 
-  notification.error('管理員不可新增或編輯文章內容，僅可檢視與執行下架');
+  notification.error('權限不足：僅一般使用者（USER）可存取此頁面');
   return router.createUrlTree(['/articles']);
 };

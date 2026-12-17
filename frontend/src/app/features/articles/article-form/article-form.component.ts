@@ -3,12 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   MatAutocompleteModule,
@@ -58,6 +60,7 @@ export class ArticleFormComponent implements OnInit {
   private readonly articleService = inject(ArticleService);
   private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly autocompleteTrigger = viewChild(MatAutocompleteTrigger);
 
@@ -116,7 +119,10 @@ export class ArticleFormComponent implements OnInit {
   private loadAvailableTags(): void {
     this.articleService
       .getAvailableTags()
-      .pipe(catchError(() => of([] as string[])))
+      .pipe(
+        catchError(() => of([] as string[])),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((dbTags) => {
         this.mergeAvailableTags(dbTags);
       });
@@ -128,7 +134,10 @@ export class ArticleFormComponent implements OnInit {
 
     this.articleService
       .getArticleById(id)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (article) => {
           if (article.status === 'takedown') {
