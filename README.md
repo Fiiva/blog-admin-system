@@ -14,7 +14,7 @@
 | 後端框架 | Spring Boot（Web、Security、AOP、Data JPA、Validation） | 3.4.5 |
 | 後端開發環境 | Java (OpenJDK) / Maven | Java 17 / Maven 3.9.x |
 | 認證與快取 | JJWT + Caffeine Cache（30 分鐘滑動過期） | JJWT 0.12.6 |
-| 資料庫 | PostgreSQL | 16 (Alpine) |
+| 資料庫 | PostgreSQL + Flyway Schema Migration | PostgreSQL 16 (Alpine) / Flyway 10 |
 | API 文件 | Springdoc OpenAPI (Swagger UI) | 2.8.6 |
 | 容器化部署 | Docker / Docker Compose | Docker Compose v2 |
 
@@ -145,7 +145,8 @@ npm test
    - 透過自訂 `@Role(UserRole[])` 註解與 Spring AOP（`RoleAuthorizationAspect`）區隔 `ADMIN` 與 `USER` 權限。
    - 查詢文章時於 `JpaSpecificationExecutor` 直接套用可見範圍條件：`GET /api/articles` 對管理員回傳 `PUBLISHED` 與 `TAKEDOWN`，對一般使用者僅回傳全站 `PUBLISHED`；個人草稿與已下架文章則由 `GET /api/articles/mine` 查詢。
    - 獨立儲存 `lastEditedAt`（最後編輯時間）與 `takedownAt`（下架時間），便於區分編輯狀態與下架紀錄。
-3. **統一帳號註冊與錯誤格式**：
+3. **資料庫版本控管與錯誤處理**：
+   - 使用 Flyway 管理資料表演進（`V1__init_schema.sql` 初始結構、`V2__refactor_roles_and_add_article_audit_fields.sql` 角色重構與審核時間欄位、`V3__add_query_indexes.sql` 查詢與統計索引），Hibernate 設定為 `ddl-auto: validate` 確保 Entity 與資料庫結構一致。
    - `DataInitializer` 與 `POST /api/users` 共用 `UserService.registerAccount()`；所有例外統一由 `GlobalExceptionHandler` 輸出標準 `ErrorResponse`。
 
 ### 前端設計

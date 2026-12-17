@@ -48,8 +48,6 @@ public class DataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        migrateLegacyEnumConstraintsAndRoles();
-
         ensureAccount("系統管理員", "admin@blog.com", "Admin123!", UserRole.ADMIN);
         User user1 = ensureAccount("林怡君", "user1@blog.com", "User123!", UserRole.USER);
         User user2 = ensureAccount("陳志豪", "user2@blog.com", "User123!", UserRole.USER);
@@ -88,19 +86,6 @@ public class DataInitializer implements ApplicationRunner {
             userRepository.delete(legacy);
             log.info("已將舊帳號 {} 的 {} 篇文章移轉至 {} 並移除重複舊帳號", legacyEmail, moved, targetUser.getEmail());
         });
-    }
-
-    private void migrateLegacyEnumConstraintsAndRoles() {
-        try {
-            jdbcTemplate.execute("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check");
-            jdbcTemplate.execute("ALTER TABLE articles DROP CONSTRAINT IF EXISTS articles_status_check");
-            int updated = jdbcTemplate.update("UPDATE users SET role = 'USER' WHERE role = 'EDITOR'");
-            if (updated > 0) {
-                log.info("已將既有 {} 筆 EDITOR 帳號自動升級為 USER 角色", updated);
-            }
-        } catch (Exception ex) {
-            log.debug("略過舊有約束遷移檢查: {}", ex.getMessage());
-        }
     }
 
     private User ensureAccount(String name, String email, String rawPassword, UserRole role) {
