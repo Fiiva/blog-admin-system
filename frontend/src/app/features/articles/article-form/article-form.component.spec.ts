@@ -65,7 +65,7 @@ describe('ArticleFormComponent', () => {
     expect(component.form.valid).toBe(true);
   });
 
-  it('locks draft status option when editing an already-published article', () => {
+  it('locks and grays out draft option in DOM when editing an already-published article', () => {
     const fixture = TestBed.createComponent(ArticleFormComponent);
     fixture.detectChanges();
 
@@ -76,11 +76,39 @@ describe('ArticleFormComponent', () => {
     component.originalStatus.set('published');
     fixture.detectChanges();
 
-    expect(component.isPublishedLocked()).toBe(true);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const radioCards = hostEl.querySelectorAll('.radio-card');
+    const draftCard = radioCards[0];
+    const draftRadioInput = hostEl.querySelector('input[type="radio"][value="draft"]') as HTMLInputElement;
 
+    expect(component.isPublishedLocked()).toBe(true);
+    expect(draftCard.classList.contains('disabled')).toBe(true);
+    expect(draftCard.getAttribute('aria-disabled')).toBe('true');
+    expect(draftRadioInput.disabled).toBe(true);
+    expect(hostEl.textContent).toContain('文章已公開發佈，無法再改回草稿');
+    expect(hostEl.textContent).not.toContain('儲存變更後將自動更新最後編輯時間並於頁面標示「已編輯」');
+  });
+
+  it('keeps draft option enabled and shows draft publishing note when editing a draft article', () => {
+    const fixture = TestBed.createComponent(ArticleFormComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne(`${environment.apiUrl}/articles/tags`).flush([]);
+
+    const component = fixture.componentInstance;
+    component.articleId.set(10);
     component.originalStatus.set('draft');
     fixture.detectChanges();
 
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const draftCard = hostEl.querySelectorAll('.radio-card')[0];
+    const draftRadioInput = hostEl.querySelector('input[type="radio"][value="draft"]') as HTMLInputElement;
+
     expect(component.isPublishedLocked()).toBe(false);
+    expect(draftCard.classList.contains('disabled')).toBe(false);
+    expect(draftCard.getAttribute('aria-disabled')).toBe('false');
+    expect(draftRadioInput.disabled).toBe(false);
+    expect(hostEl.textContent).toContain('草稿直接發佈上架後不會標示「已編輯」；發佈後再修改才會記錄編輯時間');
+    expect(hostEl.textContent).not.toContain('儲存變更後將自動更新最後編輯時間並於頁面標示「已編輯」');
   });
 });

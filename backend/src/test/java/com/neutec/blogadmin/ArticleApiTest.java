@@ -440,6 +440,55 @@ class ArticleApiTest extends ApiTestSupport {
     }
 
     @Test
+    @DisplayName("PUT /api/articles/{id} [正向與反向] 草稿先編輯再上架會清除編輯時間，上架後不可改回草稿")
+    void editedDraftClearedOnPublishAndCannotRevertToDraft() throws Exception {
+        String user1Token = loginAs(USER1_EMAIL, USER_PASSWORD);
+        long id = createArticle(user1Token, "草稿初版", "初版內容", List.of("Draft"), ArticleStatus.DRAFT);
+
+        // 1. 草稿階段修改並維持草稿 -> 記錄草稿期編輯時間
+        ArticleRequest reviseDraftReq = ArticleRequest.builder()
+                .title("草稿修訂版")
+                .content("修訂後草稿內容")
+                .tags(List.of("Draft"))
+                .status(ArticleStatus.DRAFT)
+                .build();
+
+        mockMvc.perform(put("/api/articles/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user1Token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reviseDraftReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("draft"))
+                .andExpect(jsonPath("$.edited").value(true))
+                .andExpect(jsonPath("$.lastEditedAt").isNotEmpty());
+
+        // 2. 修訂過的草稿正式上架 -> 必須清除 lastEditedAt 且 edited=false
+        ArticleRequest publishReq = ArticleRequest.builder()
+                .title("草稿修訂版")
+                .content("修訂後草稿內容")
+                .tags(List.of("Draft"))
+                .status(ArticleStatus.PUBLISHED)
+                .build();
+
+        mockMvc.perform(put("/api/articles/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user1Token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(publishReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("published"))
+                .andExpect(jsonPath("$.edited").value(false))
+                .andExpect(jsonPath("$.lastEditedAt").doesNotExist());
+
+        // 3. 已發佈文章嘗試改回草稿 -> 400 Bad Request
+        mockMvc.perform(put("/api/articles/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user1Token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reviseDraftReq)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("已發佈的文章不可改回草稿狀態"));
+    }
+
+    @Test
     @DisplayName("PUT /api/articles/{id} [反向] ADMIN 403、他人文章 403、已下架文章 403、已發佈改回草稿 400、設為 takedown 400、不存在 404、驗證失敗 400、未登入 401")
     void updateArticleNegativeCases() throws Exception {
         String adminToken = loginAs(ADMIN_EMAIL, ADMIN_PASSWORD);
